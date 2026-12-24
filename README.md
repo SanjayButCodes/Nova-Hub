@@ -167,25 +167,25 @@ The Nova is an ESP32 board with a small screen, three buttons and a speaker. Its
 
 | Part | Pin | Connect to |
 | --- | --- | --- |
-| LCD backpack | SDA | GPIO25 |
-| | SCL | GPIO33 |
+| LCD backpack | SDA | GPIO32 (D32) |
+| | SCL | GPIO33 (D33) |
 | | VCC | VIN (5 V, the LCD needs 5 V) |
 | | GND | GND |
-| Button A | one leg | GPIO34 |
-| Button B | one leg | GPIO35 |
-| Button C | one leg | GPIO14 |
+| Button A | one leg | GPIO17 (D17) |
+| Button B | one leg | GPIO16 (D16) |
+| Button C | one leg | GPIO4 (D4) |
 | Buttons A, B and C | other leg | GND |
-| MAX98357A | BCLK | GPIO26 |
-| | LRC | GPIO32 |
-| | DIN | GPIO27 |
+| MAX98357A | BCLK | GPIO18 (D18) |
+| | LRC | GPIO19 (D19) |
+| | DIN | GPIO21 (D21) |
 | | VIN | VIN (5 V) or 3V3. 5 V is louder. |
 | | GND | GND |
 | | SD and GAIN | Leave unconnected |
 | Speaker | both wires | The + and - outputs of the MAX98357A |
 
-The ESP32 has its own pull-up resistors, so each button goes only between its pin and GND. A passive buzzer would go between GPIO18 and GND (see 5I). All pins can be changed in `config.h`.
+The ESP32 has its own pull-up resistors, so each button goes only between its pin and GND. A passive buzzer would go between GPIO23 and GND (see 5I). All pins can be changed in `config.h`.
 
-**Buttons A and B are on GPIO34 and GPIO35.** These two pins have no internal pull-up, so each of the two buttons also needs a 10 k resistor between its pin and 3V3. Button C (GPIO14) needs nothing extra.
+The pins are grouped by side of the DevKit board: the buttons and the amplifier use the pins D4 and D16 to D21 (one side), and the LCD uses D32 and D33 (the other side). On a board with the ESP32-WROVER chip GPIO16 and GPIO17 are taken by its extra memory: use `PIN_BTN_A` 22 and `PIN_BTN_B` 23 there.
 
 ### C. Install the tools and upload
 
@@ -320,13 +320,13 @@ This only applies while the Nova is on your home Wi-Fi. The setup hotspot (hold 
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `PIN_I2C_SDA`, `PIN_I2C_SCL` | 25, 33 | LCD wires |
+| `PIN_I2C_SDA`, `PIN_I2C_SCL` | 32, 33 | LCD wires |
 | `LCD_I2C_ADDRESS` | `0x27` | LCD address. The Nova also tries `0x3F` by itself. |
 | `PIN_LCD_BACKLIGHT_PWM` | -1 | A GPIO number lets the Nova really dim the backlight: that pin drives it through a transistor. -1 is the plain backpack: the backlight is only on or off. |
-| `PIN_BTN_A`, `PIN_BTN_B`, `PIN_BTN_C` | 34, 35, 14 | Buttons |
+| `PIN_BTN_A`, `PIN_BTN_B`, `PIN_BTN_C` | 17, 16, 4 | Buttons |
 | `NOVA_AUDIO` | `NOVA_AUDIO_I2S` | `NOVA_AUDIO_I2S`: MAX98357A and speaker. `NOVA_AUDIO_BUZZER`: passive buzzer on `PIN_BUZZER`. `NOVA_AUDIO_NONE`: no sound at all, everything else still works. |
-| `PIN_I2S_BCLK`, `PIN_I2S_LRC`, `PIN_I2S_DIN` | 26, 32, 27 | Amplifier wires |
-| `PIN_BUZZER` | 18 | Buzzer wire (the other leg goes to GND) |
+| `PIN_I2S_BCLK`, `PIN_I2S_LRC`, `PIN_I2S_DIN` | 18, 19, 21 | Amplifier wires |
+| `PIN_BUZZER` | 23 | Buzzer wire (the other leg goes to GND) |
 | `NOVA_BT_SPEAKER`, `NOVA_BT_NAME` | 0, `"Nova Hub"` | Bluetooth speaker mode on (1) or off (0), and the name your phone sees |
 | `NOVA_SETUP_SSID`, `NOVA_SETUP_PASSWORD_LENGTH` | `"Nova-Hub"`, 8 | Name of the setup hotspot and length of its random password |
 | `NOVA_HOSTNAME` | `"nova-hub"` | The Nova's name on your router |
@@ -351,7 +351,7 @@ With the plain backpack the backlight is on when the brightness is 25 percent or
 | What you see | What to do |
 | --- | --- |
 | The screen is blank, dark, or shows blocks or odd characters | Turn the small contrast screw on the back of the I2C backpack slowly until letters appear. Check the wires: VCC to VIN (5 V), GND, SDA to GPIO21, SCL to GPIO22. The Serial Monitor says `LCD not found` when nothing answers. The Nova tries the addresses `0x27` and `0x3F`; if yours is different, set `LCD_I2C_ADDRESS` in `config.h`. A dark screen can also be the night dimming (see 5I). |
-| No sound | Check the amplifier wires (GPIO26, 25 and 27) and that the speaker sits on the + and - outputs. Leave SD and GAIN open and try 5 V (VIN). Check that `NOVA_AUDIO` in `config.h` is not `NOVA_AUDIO_NONE`. Check **Max volume** in the web app (**Essentials** tab, **Alarm Sound**). **Test on Nova** rings an alarm at once. In Bluetooth mode the amplifier belongs to Bluetooth. |
+| No sound | Check the amplifier wires (GPIO18, 19 and 21) and that the speaker sits on the + and - outputs. Leave SD and GAIN open and try 5 V (VIN). Check that `NOVA_AUDIO` in `config.h` is not `NOVA_AUDIO_NONE`. Check **Max volume** in the web app (**Essentials** tab, **Alarm Sound**). **Test on Nova** rings an alarm at once. In Bluetooth mode the amplifier belongs to Bluetooth. |
 | The IDE says "Sketch too big" | Choose **Tools > Partition Scheme > Huge APP (3MB No OTA/1MB SPIFFS)** and upload again. |
 | The upload fails with "Failed to connect" | Use a USB cable that carries data. Hold the **BOOT** button on the board while the IDE shows "Connecting....". If it still fails, set **Tools > Upload Speed** to 115200. |
 | The Nova never checks in | Open the Status page (hold **A** on the Home page) and press **B** once to see the server state. The table below says what each message means. |
