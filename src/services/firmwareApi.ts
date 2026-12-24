@@ -1,5 +1,6 @@
 import type { FirmwareInfo } from '../types/hub';
 import { mapFirmwareError } from '../utils/firmware';
+import { apiFetch, apiUrl, authHeaders, getSessionToken, noteUnauthorized } from './api';
 
 export type FirmwareResult = { ok: true; info: FirmwareInfo } | { ok: false; error: string };
 
@@ -28,7 +29,7 @@ function serverMessage(data: unknown): string | null {
 
 async function request(method: 'GET' | 'DELETE'): Promise<FirmwareResult> {
   try {
-    const res = await fetch('/api/firmware', { method });
+    const res = await apiFetch('/api/firmware', { method });
     const data: unknown = await res.json().catch(() => null);
     if (!res.ok) return { ok: false, error: mapFirmwareError(res.status, serverMessage(data)) };
     return { ok: true, info: readInfo(data) };
@@ -62,8 +63,10 @@ export function uploadFirmware(
   const qs = query.toString();
 
   const promise = new Promise<FirmwareResult>((resolve) => {
-    xhr.open('POST', `/api/firmware${qs ? `?${qs}` : ''}`);
+    xhr.open('POST', apiUrl(`/api/firmware${qs ? `?${qs}` : ''}`));
     xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+    for (const [name, value] of Object.entries(authHeaders())) xhr.setRequestHeader(name, value);
+    const sentToken = getSessionToken();
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable && e.total > 0) options.onProgress?.(e.loaded / e.total);
     };
@@ -74,6 +77,7 @@ export function uploadFirmware(
       } catch {
         // Not JSON: the status below is enough.
       }
+      if (xhr.status === 401) noteUnauthorized(sentToken, data);
       if (xhr.status >= 200 && xhr.status < 300) resolve({ ok: true, info: readInfo(data) });
       else resolve({ ok: false, error: mapFirmwareError(xhr.status, serverMessage(data)) });
     };

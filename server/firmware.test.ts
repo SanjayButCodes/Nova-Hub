@@ -203,16 +203,24 @@ test('LCD_MESSAGE lines are cleaned to printable ASCII, 16 characters each', () 
 
 test('LCD_MESSAGE is queued as an action with cleaned lines and clamped seconds', async () => {
   await withHub(async (h) => {
-    const queued = h.enqueue('LCD_MESSAGE', { top: '  Caf\u00e9 time!  ', bottom: 'x'.repeat(40), seconds: 500 });
+    const queued = h.enqueue('LCD_MESSAGE', { top: '  Caf\u00e9 time!  ', bottom: 'x'.repeat(40), seconds: 5000 });
     assert.equal(queued.queuedCount, 1);
     const reply = await h.sync();
     assert.equal(reply.commands.length, 1);
     assert.equal(reply.commands[0].command, 'LCD_MESSAGE');
-    assert.deepEqual(reply.commands[0].payload, { top: 'Cafe time!', bottom: 'x'.repeat(16), seconds: 60 });
+    assert.deepEqual(reply.commands[0].payload, { top: 'Cafe time!', bottom: 'x'.repeat(16), seconds: 3600 });
 
     // It stays queued until the Nova acknowledges it.
     assert.equal((await h.sync()).commands.length, 1);
     assert.equal((await h.sync({ ack: [reply.commands[0].id] })).commands.length, 0);
+  });
+});
+
+test('LCD_MESSAGE keeps a long but allowed duration', async () => {
+  await withHub(async (h) => {
+    h.enqueue('LCD_MESSAGE', { top: 'Back at 3', seconds: 600 });
+    const reply = await h.sync();
+    assert.deepEqual(reply.commands[0].payload, { top: 'Back at 3', bottom: '', seconds: 600 });
   });
 });
 

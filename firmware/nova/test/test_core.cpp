@@ -851,6 +851,34 @@ static void testSoundSettings() {
   CHECK_EQ(back.soundVolumePct, 65);
   CHECK_EQ(back.focusVolumePct, 20);
 
+  // The timer-end chime has its own switch, on by default.
+  CHECK(defaults.soundTimer);
+  CHECK(plain.soundTimer);
+  CHECK(custom.soundTimer);  // the JSON above does not mention it
+  CHECK(back.soundTimer);
+  HardwareConfig timerOff;
+  CHECK(configFromJson("{\"soundEnabled\":true,\"soundTimer\":false}", timerOff));
+  CHECK(!timerOff.soundTimer);
+  CHECK(timerOff.soundEnabled && timerOff.soundFocus);  // nothing else changes with it
+  HardwareConfig timerBack;
+  CHECK(configFromJson(configToJson(timerOff), timerBack));
+  CHECK(!timerBack.soundTimer);
+  CHECK(timerBack.soundEnabled && timerBack.soundFocus);
+  CHECK(configToJson(timerOff).find("\"soundTimer\":false") != std::string::npos);
+  HardwareConfig timerOn;
+  CHECK(configFromJson("{\"soundTimer\":true}", timerOn));
+  CHECK(timerOn.soundTimer);
+  CHECK(configToJson(timerOn).find("\"soundTimer\":true") != std::string::npos);
+  HardwareConfig timerBoth;
+  CHECK(configFromJson(configToJson(custom), timerBoth));  // true survives a round trip as well
+  CHECK(timerBoth.soundTimer);
+  timerOff.soundTimer = false;
+  CHECK(configFromJson("{\"ntpServer\":\"x\"}", timerOff));  // missing: the default again, parsing starts from it
+  CHECK(timerOff.soundTimer);
+  HardwareConfig timerWrongType = HardwareConfig();
+  CHECK(configFromJson("{\"soundTimer\":\"no\"}", timerWrongType));  // not a boolean: ignored
+  CHECK(timerWrongType.soundTimer);
+
   // Numbers are kept in range.
   HardwareConfig wild;
   CHECK(configFromJson("{\"reminderLeadMinutes\":500,\"soundVolumePct\":-4,\"focusVolumePct\":9000}", wild));

@@ -263,6 +263,7 @@ test('sound settings default to on and are clamped', () => {
   const defaults = sanitizeEsp32Config({});
   assert.equal(defaults.soundEnabled, true);
   assert.equal(defaults.soundClicks, true);
+  assert.equal(defaults.soundTimer, true);
   assert.equal(defaults.reminderLeadMinutes, 5);
   assert.equal(defaults.soundVolumePct, 40);
   assert.equal(defaults.focusVolumePct, 30);
@@ -270,6 +271,8 @@ test('sound settings default to on and are clamped', () => {
   const muted = sanitizeEsp32Config({ soundEnabled: false, soundFocus: 'yes', reminderLeadMinutes: 99, soundVolumePct: 1, focusVolumePct: 500 });
   assert.equal(muted.soundEnabled, false);
   assert.equal(muted.soundFocus, true);
+  assert.equal(sanitizeEsp32Config({ soundTimer: 'no' }).soundTimer, true);
+  assert.equal(sanitizeEsp32Config({ soundTimer: false }).soundTimer, false);
   assert.equal(muted.reminderLeadMinutes, 30);
   assert.equal(muted.soundVolumePct, 10);
   assert.equal(muted.focusVolumePct, 100);

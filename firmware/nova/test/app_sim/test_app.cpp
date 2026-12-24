@@ -2377,14 +2377,14 @@ static void test_lcd_message() {
   run(1500);
   CHECK(!app->noticeShowing());  // 3 s, not the 30 s of the first one
 
-  // The time is 8 s when the command has none, 2 to 60 s otherwise.
+  // The time is 8 s when the command has none, 2 to 3600 s otherwise.
   nova::Command plain = lcdCmd("m4", "DEFAULT", "");
   w.commands.push_back(plain);
   run(100);
   CHECK(app->noticeEndMs_ - w.nowMs > 7500 && app->noticeEndMs_ - w.nowMs <= 8000);
   w.commands.push_back(lcdCmd("m5", "LONG", "", 5000));
   run(100);
-  CHECK(app->noticeEndMs_ - w.nowMs > 59500 && app->noticeEndMs_ - w.nowMs <= 60000);
+  CHECK(app->noticeEndMs_ - w.nowMs > 3599500 && app->noticeEndMs_ - w.nowMs <= 3600000);
   w.commands.push_back(lcdCmd("m6", "SHORT", "", -3));
   run(100);
   CHECK(app->noticeEndMs_ - w.nowMs > 1500 && app->noticeEndMs_ - w.nowMs <= 2000);
@@ -2414,10 +2414,221 @@ static void test_lcd_message() {
   CHECK(app->noticeShowing());
   CHECK_EQ(w.acks.back(), "e4");
 
-  // Another notice (the C button's "SYNCING...") takes over the screen but not the full brightness.
+  // The first press only puts the message away; the next one is the C button's "SYNCING..." notice.
+  tap(kC);
+  CHECK(!app->noticeShowing());
+  CHECK_EQ(w.syncNows, 0);
   tap(kC);
   CHECK_EQ(app->noticeTop_, "SYNCING...");
+  CHECK_EQ(w.syncNows, 1);
   run(300);
+  CHECK(!app->lcdMessageOn_);
+}
+
+static void test_lcd_message_durations() {
+  std::cout << "LCD_MESSAGE: long and short times\n";
+  for (int seconds : {3600, 600}) {
+    resetWorld();
+    boot();
+    run(300);
+    w.commands.push_back(lcdCmd("l1", "LONG", "WAIT", seconds));
+    run(100);
+    CHECK(app->noticeShowing());
+    CHECK(app->noticeEndMs_ - w.nowMs > static_cast<uint32_t>(seconds) * 1000u - 500u);
+    CHECK(app->noticeEndMs_ - w.nowMs <= static_cast<uint32_t>(seconds) * 1000u);
+    run((seconds - 10) * 1000u);
+    CHECK(app->noticeShowing());
+    CHECK(app->lcdMessageOn_);
+    CHECK_EQ(w.brightness, 100);  // no idle dimming while it is for reading
+    CHECK_EQ(app->noticeTop_, "LONG");
+    run(15000);
+    CHECK(!app->noticeShowing());
+    CHECK(app->uiMode() == nova::UiMode::Normal);
+  }
+
+  // Beyond the limit it is 3600 s, below 2 it is 2 s.
+  for (int seconds : {1, 0, -50, 2}) {
+    resetWorld();
+    boot();
+    run(300);
+    w.commands.push_back(lcdCmd("s1", "SHORT", "", seconds));
+    run(100);
+    CHECK(app->noticeEndMs_ - w.nowMs > 1500 && app->noticeEndMs_ - w.nowMs <= 2000);
+    run(2000);
+    CHECK(!app->noticeShowing());
+  }
+  resetWorld();
+  boot();
+  run(300);
+  w.commands.push_back(lcdCmd("b1", "HUGE", "", 99999));
+  run(100);
+  CHECK(app->noticeEndMs_ - w.nowMs > 3599500 && app->noticeEndMs_ - w.nowMs <= 3600000);
+}
+
+// A message from the web app is on show when the press happens; nothing else may happen with that press.
+static void checkPressDismissesMessage(const char* what, int pin, uint32_t holdMs) {
+  std::cout << "LCD_MESSAGE: dismissed by " << what << "\n";
+  resetWorld();
+  boot();
+  run(300);
+  const nova::Page page = app->ui_.page();
+  const size_t modeCalls = w.modeCalls.size();
+  w.commands.push_back(lcdCmd("d1", "HELLO", "NOVA", 600));
+  run(100);
+  CHECK(app->noticeShowing());
+  CHECK(app->lcdMessageOn_);
+  hold(pin, holdMs);
+  CHECK(!app->noticeShowing());
+  CHECK(!app->lcdMessageOn_);
+  CHECK(app->ui_.page() == page);
+  CHECK(app->mode_ == App::Mode::Normal);
+  CHECK_EQ(w.syncNows, 0);
+  CHECK_EQ(w.modeCalls.size(), modeCalls);
+  CHECK(!app->pomodoro_.running());
+  CHECK(app->uiMode() == nova::UiMode::Normal);
+  CHECK(app->noticeTop_ != "SYNCING...");
+  run(1000);
+  CHECK(!app->noticeShowing());  // it does not come back
+  CHECK(w.brightness != 100);
+
+  // The press that put it away left nothing behind: the next one works as usual.
+  tap(kC);
+  CHECK_EQ(w.syncNows, 1);
+  CHECK_EQ(app->noticeTop_, "SYNCING...");
+  run(1200);
+  tap(kA);
+  CHECK(app->ui_.page() != page);
+}
+
+static void test_lcd_message_dismissed_by_press() {
+  checkPressDismissesMessage("A", kA, 80);
+  checkPressDismissesMessage("B", kB, 80);
+  checkPressDismissesMessage("C", kC, 80);
+  checkPressDismissesMessage("long A", kA, 1000);
+  checkPressDismissesMessage("long B", kB, 1000);
+  checkPressDismissesMessage("long C", kC, 1000);
+
+  // Holding C on for 4 s: the long press puts the message away, the very long one must not open the hotspot.
+  resetWorld();
+  boot();
+  run(300);
+  const size_t modeCalls = w.modeCalls.size();
+  w.commands.push_back(lcdCmd("d2", "HELLO", "NOVA", 600));
+  run(100);
+  hold(kC, 4000);
+  CHECK(!app->noticeShowing());
+  CHECK(app->mode_ == App::Mode::Normal);
+  CHECK_EQ(w.modeCalls.size(), modeCalls);
+  CHECK_EQ(w.syncNows, 0);
+  run(2000);
+  CHECK(app->mode_ == App::Mode::Normal);
+  tap(kC);  // C works again afterwards
+  CHECK_EQ(w.syncNows, 1);
+
+  // A display that was dimmed by idle time: the press still only puts the message away.
+  resetWorld();
+  boot();
+  run(70000);
+  const nova::Page page = app->ui_.page();
+  w.commands.push_back(lcdCmd("d3", "HELLO", "NOVA", 600));
+  run(300);
+  CHECK_EQ(w.brightness, 100);
+  tap(kA);
+  CHECK(!app->noticeShowing());
+  CHECK(app->ui_.page() == page);
+  run(700);
+  CHECK(w.brightness != 100);
+  tap(kA);
+  CHECK(app->ui_.page() != page);
+
+  // A message that ran out on its own is gone: the press is a normal one.
+  resetWorld();
+  boot();
+  run(300);
+  w.commands.push_back(lcdCmd("d4", "HELLO", "NOVA", 2));
+  run(3000);
+  CHECK(!app->noticeShowing());
+  tap(kC);
+  CHECK_EQ(w.syncNows, 1);
+
+  // A newer message is put away like the first.
+  resetWorld();
+  boot();
+  run(300);
+  w.commands.push_back(lcdCmd("d5", "ONE", "", 600));
+  run(100);
+  w.commands.push_back(lcdCmd("d6", "TWO", "", 600));
+  run(100);
+  CHECK_EQ(app->noticeTop_, "TWO");
+  tap(kB);
+  CHECK(!app->noticeShowing());
+  CHECK(!app->pomodoro_.running());
+}
+
+static void test_lcd_message_press_while_ringing() {
+  std::cout << "LCD_MESSAGE: a press while an alarm rings belongs to the alarm\n";
+  struct Case {
+    const char* what;
+    int pin;
+    uint32_t ms;
+    const char* event;
+  };
+  const Case cases[] = {{"A", kA, 80, "ALARM_DISMISSED"},      {"B", kB, 80, "ALARM_SNOOZED"},
+                        {"C", kC, 80, "ALARM_DISMISSED"},      {"long A", kA, 1000, "ALARM_DISMISSED"},
+                        {"long C", kC, 1000, "ALARM_DISMISSED"}};
+  for (const Case& c : cases) {
+    std::cout << "  " << c.what << "\n";
+    resetWorld();
+    boot();
+    run(300);
+    w.commands.push_back(lcdCmd("r1", "HELLO", "NOVA", 600));
+    run(100);
+    CHECK(app->lcdMessageOn_ && app->noticeShowing());
+    nova::Command trigger = cmd("t1", nova::CommandType::AlarmTrigger);
+    trigger.alarmId = "z";
+    trigger.test = true;
+    w.commands.push_back(trigger);
+    run(300);
+    CHECK(app->ringer_.ringing());
+    CHECK(app->uiMode() == nova::UiMode::Ringing);
+    hold(c.pin, c.ms);
+    CHECK(!app->ringer_.ringing());  // the press did what the alarm wants, not what the message wants
+    CHECK_EQ(count(w.events, c.event), 1);
+    CHECK_EQ(w.syncNows, 0);
+    if (c.event == std::string("ALARM_SNOOZED")) {
+      CHECK_EQ(app->noticeTop_, "SNOOZED");
+      CHECK(!app->lcdMessageOn_);
+    } else {
+      CHECK(app->lcdMessageOn_);  // the message was not what the press was for
+    }
+  }
+}
+
+static void test_lcd_message_replaced_by_notice() {
+  std::cout << "LCD_MESSAGE: a new notice replaces the message\n";
+  resetWorld();
+  w.focus = 1;
+  w.brk = 1;
+  w.storedConfig.autoDimEnabled = false;
+  w.storedConfig.soundClicks = false;
+  boot();
+  run(300);
+  tap(kB);  // start the timer, then the message arrives
+  CHECK(app->pomodoro_.running());
+  w.commands.push_back(lcdCmd("n1", "HELLO", "NOVA", 3600));
+  run(100);
+  CHECK(app->lcdMessageOn_ && app->noticeShowing());
+  run(61000);  // the focus phase ends
+  CHECK(app->pomodoro_.phase() == nova::Pomodoro::Phase::Break);
+  CHECK(!(app->lcdMessageOn_ && app->noticeShowing()));
+  CHECK(app->noticeTop_ != "HELLO" || !app->noticeShowing());
+  CHECK_EQ(w.row[0], "FOCUS DONE");
+  run(3300);
+  CHECK(!app->noticeShowing());
+  CHECK(w.brightness != 100);
+  tap(kC);  // an ordinary press: it syncs
+  CHECK_EQ(w.syncNows, 1);
+  CHECK_EQ(app->noticeTop_, "SYNCING...");
   CHECK(!app->lcdMessageOn_);
 }
 
@@ -3097,6 +3308,108 @@ static void test_sounds_focus_noise() {
   CHECK_EQ(count(w.events, "POMODORO_PHASE_DONE"), 1);
 }
 
+static void test_sounds_timer_switch() {
+  std::cout << "sounds: timer-end chime switch\n";
+  // On by default: sound is on, so the chime plays.
+  resetWorld();
+  w.focus = 1;
+  w.brk = 1;
+  bootQuiet();
+  CHECK(app->config_.soundTimer);
+  tap(kB);
+  run(61000);
+  CHECK_EQ(count(w.audio, "once chime vol=70"), 1);
+  CHECK_EQ(count(w.events, "POMODORO_PHASE_DONE"), 1);
+
+  // Off with the sound on: no chime for the focus or the break end, but everything else goes on.
+  resetWorld();
+  w.focus = 1;
+  w.brk = 1;
+  w.storedConfig.soundTimer = false;
+  bootQuiet();
+  CHECK(app->config_.soundEnabled);
+  CHECK(!app->config_.soundTimer);
+  tap(kB);
+  run(200);
+  CHECK_EQ(count(w.audio, "noise 30"), 1);  // the focus noise is its own switch
+  run(60800);
+  CHECK(app->pomodoro_.phase() == nova::Pomodoro::Phase::Break);
+  CHECK_EQ(countPrefix(w.audio, "once chime"), 0);
+  CHECK_EQ(count(w.events, "POMODORO_PHASE_DONE"), 1);
+  CHECK(app->ui_.page() == nova::Page::Timer);
+  CHECK_EQ(w.row[0], "FOCUS DONE");
+  CHECK_EQ(count(w.audio, "once click-b vol=40"), 1);  // button clicks are its own switch too
+  tap(kB);
+  run(61000);
+  CHECK(app->pomodoro_.phase() == nova::Pomodoro::Phase::Focus);
+  CHECK_EQ(countPrefix(w.audio, "once chime"), 0);
+  CHECK_EQ(count(w.events, "POMODORO_PHASE_DONE"), 2);
+  CHECK_EQ(w.row[0], "BREAK DONE");
+
+  // Switched off by the server while the timer runs.
+  resetWorld();
+  w.focus = 1;
+  bootQuiet();
+  tap(kB);
+  giveMeetings();
+  w.snapshot.focusMinutes = 1;  // the snapshot carries the timer lengths too
+  w.snapshot.breakMinutes = w.brk;
+  w.snapshot.config.soundTimer = false;
+  run(61000);
+  CHECK(!app->config_.soundTimer);
+  CHECK_EQ(countPrefix(w.audio, "once chime"), 0);
+  CHECK_EQ(count(w.events, "POMODORO_PHASE_DONE"), 1);
+
+  // Off does not silence an alarm, a test alarm, or the alarm that rings with the timer.
+  resetWorld();
+  w.storedConfig.soundTimer = false;
+  w.storedAlarms = {makeAlarm("a1", "WORK", 7, 0)};
+  boot();
+  setClock(2026, 12, 23, 6, 59, 56);
+  run(6000);
+  CHECK(app->ringer_.ringing());
+  CHECK_EQ(countPrefix(w.audio, "alarm "), 1);
+
+  resetWorld();
+  w.storedConfig.soundTimer = false;
+  bootQuiet();
+  nova::Command trigger = cmd("t1", nova::CommandType::AlarmTrigger);
+  trigger.alarmId = "z";
+  trigger.test = true;
+  w.commands.push_back(trigger);
+  run(300);
+  CHECK(app->ringer_.ringing());
+  CHECK_EQ(countPrefix(w.audio, "alarm "), 1);
+
+  // The timer ends while an alarm rings: nothing replaces the alarm, with the switch on or off.
+  for (bool timerSound : {true, false}) {
+    resetWorld();
+    w.focus = 1;
+    w.storedConfig.soundTimer = timerSound;
+    bootQuiet();
+    tap(kB);
+    run(30000);
+    w.commands.push_back(trigger);
+    run(100);
+    CHECK(app->ringer_.ringing());
+    run(32000);
+    CHECK(app->ringer_.ringing());
+    CHECK_EQ(countPrefix(w.audio, "once chime"), 0);
+    CHECK_EQ(countPrefix(w.audio, "alarm "), 1);
+  }
+
+  // Sound off wins over the switch.
+  resetWorld();
+  w.focus = 1;
+  w.storedConfig.soundEnabled = false;
+  w.storedConfig.soundTimer = true;
+  bootQuiet();
+  tap(kB);
+  run(61000);
+  CHECK_EQ(countPrefix(w.audio, "once"), 0);
+  CHECK_EQ(count(w.events, "POMODORO_PHASE_DONE"), 1);
+}
+
 int main(int argc, char** argv) {
   std::cout << std::unitbuf;  // a crash must not swallow the output so far
   if (argc > 1) g_startMs = static_cast<uint32_t>(std::stoull(argv[1]));
@@ -3145,6 +3458,10 @@ int main(int argc, char** argv) {
   test_animations_flag();
   test_anim_lcd_absent();
   test_lcd_message();
+  test_lcd_message_durations();
+  test_lcd_message_dismissed_by_press();
+  test_lcd_message_press_while_ringing();
+  test_lcd_message_replaced_by_notice();
   test_lcd_message_ignored();
   test_firmware_update_success();
   test_firmware_update_failure();
@@ -3156,6 +3473,7 @@ int main(int argc, char** argv) {
   test_sounds_message();
   test_sounds_reminder();
   test_sounds_focus_noise();
+  test_sounds_timer_switch();
   checkDisplayRules();
   std::cout << g_checks << " checks, " << g_failed << " failed\n";
   return g_failed == 0 ? 0 : 1;

@@ -53,6 +53,7 @@ export function getDefaultEsp32Config(): Esp32HardwareConfig {
     soundMessages: true,
     soundReminders: true,
     soundFocus: true,
+    soundTimer: true,
     reminderLeadMinutes: 5,
     soundVolumePct: 40,
     focusVolumePct: 30,

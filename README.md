@@ -52,6 +52,7 @@ Open http://localhost:3000 and press **Open the demo** to look around with sampl
 | Install and try the demo | [1. Install](#1-install) |
 | Connect Google Calendar and Tasks | [2. Connect your Google account](#2-connect-your-google-account) |
 | Build the ESP32 desk display | [5. Build the Nova (ESP32)](#5-build-the-nova-esp32) |
+| Use it as an Android app | [Android app](#android-app) |
 | Run it 24/7 on a server with HTTPS | [Moving to a real host](#moving-to-a-real-host) |
 | See every setting | [Settings (`.env`)](#settings-env) |
 | Understand what is stored and how it is protected | [Your data and safety](#your-data-and-safety) |
@@ -166,8 +167,8 @@ The Nova is an ESP32 board with a small screen, three buttons and a speaker. Its
 
 | Part | Pin | Connect to |
 | --- | --- | --- |
-| LCD backpack | SDA | GPIO21 |
-| | SCL | GPIO22 |
+| LCD backpack | SDA | GPIO13 (D13) |
+| | SCL | GPIO12 (D12) |
 | | VCC | VIN (5 V, the LCD needs 5 V) |
 | | GND | GND |
 | Button A | one leg | GPIO32 |
@@ -183,6 +184,8 @@ The Nova is an ESP32 board with a small screen, three buttons and a speaker. Its
 | Speaker | both wires | The + and - outputs of the MAX98357A |
 
 The ESP32 has its own pull-up resistors, so each button goes only between its pin and GND. A passive buzzer would go between GPIO18 and GND (see 5I). All pins can be changed in `config.h`.
+
+**GPIO12 (the SCL wire) is a boot pin.** If the Nova does not start when the LCD is connected (the serial monitor shows `invalid header` or a boot loop), the LCD backpack is pulling GPIO12 high at power-up. Unplug the SCL wire, press reset, and plug it back in after the start. For a permanent fix move SCL to another pin (for example 22) by changing `PIN_I2C_SCL` in `config.h`.
 
 ### C. Install the tools and upload
 
@@ -317,7 +320,7 @@ This only applies while the Nova is on your home Wi-Fi. The setup hotspot (hold 
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `PIN_I2C_SDA`, `PIN_I2C_SCL` | 21, 22 | LCD wires |
+| `PIN_I2C_SDA`, `PIN_I2C_SCL` | 13, 12 | LCD wires |
 | `LCD_I2C_ADDRESS` | `0x27` | LCD address. The Nova also tries `0x3F` by itself. |
 | `PIN_LCD_BACKLIGHT_PWM` | -1 | A GPIO number lets the Nova really dim the backlight: that pin drives it through a transistor. -1 is the plain backpack: the backlight is only on or off. |
 | `PIN_BTN_A`, `PIN_BTN_B`, `PIN_BTN_C` | 32, 33, 14 | Buttons |
@@ -432,6 +435,24 @@ Google only accepts `localhost` or a real `https://` address as the place to ret
 5. Open that address on the phone and choose **Add to Home screen**.
 
 If Google refuses the `ts.net` address, use a domain you own instead. The ESP32 keeps using the plain `http://` address on your home Wi-Fi.
+
+## Android app
+
+The `android/` folder is a Capacitor app: the same web app, bundled inside an APK, that talks to your hosted server (it defaults to `https://nova-sanjay.duckdns.org`; set `VITE_API_BASE` when you build to use another address). The server must be reachable over HTTPS and must allow the app origin (`APP_ORIGINS`, default `https://localhost,capacitor://localhost`, see [Settings](#settings-env)).
+
+- **Sign-in:** the app opens Google in the phone's browser and comes back through the link `novahub://auth`. The server gives the app a one-time code that only the app that asked for it can exchange (PKCE), then a session token the app keeps privately. **Sign out** ends the session on every device.
+- **Alerts:** your alarms (every day at their time) and a reminder before each meeting are scheduled as phone notifications, so they work when the app is closed. Android asks for the notification permission the first time.
+- **Widget:** add the **Nova Hub** widget to the home screen to see the next alarm and the next meeting.
+- **Icon:** a white background with the dark N.
+
+Build it (needs the Android SDK and a JDK 21; on a Mac `brew install openjdk@21`):
+
+```bash
+android-tools/build-apk.sh            # debug APK: android/app/build/outputs/apk/debug/app-debug.apk
+adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+For a release build create `android/keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`; it is git-ignored) and run `android-tools/build-apk.sh release` (APK) or `bundle` (AAB for Google Play). Never commit a keystore.
 
 ## Moving to a real host
 
@@ -548,6 +569,7 @@ The Nova checks the server's certificate against the certificate authorities bui
 | `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` | `gemini-4-hydrogen`, `gemini-3.5-flash-lite` | Optional model names (see https://ai.google.dev/gemini-api/docs/models). If the first model is busy or over its quota, the second one answers. Free keys have daily limits per model; `GEMINI_MODEL=gemini-3.5-flash-lite` is a calm choice for a short briefing. |
 | `DATA_DIR` | `./data` | Where settings, the Google login, backups and the device token are saved. On a host this must be a persistent disk (`/data` in Docker). |
 | `BACKUP_KEEP` | `10` | Dated copies kept per user in `data/backups/` (one every 6 hours at most). `0` turns backups off. |
+| `APP_ORIGINS` | `https://localhost,capacitor://localhost` | Web origins of the Android app that may call `/api` with a token (exact origins, no wildcard). An empty value turns app access off. |
 | `DEMO_MODE` | `false` | `true` shows sample calendar and tasks without Google. Refused on a public address. |
 | `NODE_ENV` | empty | `production` (the Docker image sets it, and `npm start` does the same) serves the built web app with strict security headers. |
 | `DOMAIN` | empty | Only for `docker-compose.yml` with `--profile https`: the domain Caddy gets a certificate for. |

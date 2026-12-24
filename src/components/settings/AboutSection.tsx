@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ExternalLink, Info, Share, ShieldCheck, Smartphone } from 'lucide-react';
 import { version as APP_VERSION } from '../../../package.json';
 import { fetchDeviceInfo } from '../../services/esp32CommandBridge';
+import { API_BASE, isNativeApp } from '../../services/api';
 import type { NovaDeviceStatus } from '../../types/hub';
 import { describeAge } from '../../utils/friendlyError';
 import type { SettingsSectionId } from '../../utils/settingsNav';
@@ -40,9 +41,12 @@ function installHint(): { standalone: boolean; text: string } {
 }
 
 export function AboutSection({ isDemo, aiEnabled, novaStatus, onGoToSection }: AboutSectionProps) {
-  const [serverUrl, setServerUrl] = useState<string>(() => window.location.origin);
+  const native = isNativeApp();
+  const [serverUrl, setServerUrl] = useState<string>(() => (native ? API_BASE : window.location.origin));
 
   useEffect(() => {
+    // The app always talks to its configured server, not to the address the server reports for itself.
+    if (native) return;
     let cancelled = false;
     void fetchDeviceInfo().then((info) => {
       if (!cancelled && info) setServerUrl(info.lanUrls[0] ?? info.serverUrl);
@@ -50,7 +54,7 @@ export function AboutSection({ isDemo, aiEnabled, novaStatus, onGoToSection }: A
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [native]);
 
   const install = installHint();
   const lastSeen = novaStatus.lastSeenAt
@@ -92,18 +96,20 @@ export function AboutSection({ isDemo, aiEnabled, novaStatus, onGoToSection }: A
         </dl>
       </Panel>
 
-      <Panel className="flex items-start gap-3">
-        <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-slate-700" aria-hidden="true" />
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-slate-900">Install as an app</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-slate-600">
-            {install.standalone ? 'Nova Hub is installed on this device.' : install.text}
-            {!install.standalone && /iphone|ipad|ipod/i.test(navigator.userAgent) && (
-              <Share className="ml-1 inline h-3 w-3 align-[-1px]" aria-hidden="true" />
-            )}
-          </p>
-        </div>
-      </Panel>
+      {!native && (
+        <Panel className="flex items-start gap-3">
+          <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-slate-700" aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-slate-900">Install as an app</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-slate-600">
+              {install.standalone ? 'Nova Hub is installed on this device.' : install.text}
+              {!install.standalone && /iphone|ipad|ipod/i.test(navigator.userAgent) && (
+                <Share className="ml-1 inline h-3 w-3 align-[-1px]" aria-hidden="true" />
+              )}
+            </p>
+          </div>
+        </Panel>
+      )}
 
       <Panel className="flex items-start gap-3">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-slate-700" aria-hidden="true" />

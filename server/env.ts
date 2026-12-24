@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { parseBackupKeep, parseTrustProxy } from './config';
+import { parseAppOrigins, parseBackupKeep, parseTrustProxy } from './config';
 
 export interface EnvReport {
   /** Problems that make the server unable to work. It refuses to start. */
@@ -82,7 +82,27 @@ export function checkEnv(env: NodeJS.ProcessEnv = process.env, production = fals
     errors.push(`BACKUP_KEEP is "${keepText}" but it must be a whole number from 0 to 100. Fix: set BACKUP_KEEP=10 (0 turns backups off).`);
   }
 
+  const badOrigins = parseAppOrigins(env.APP_ORIGINS).invalid;
+  if (badOrigins.length > 0) {
+    errors.push(
+      `APP_ORIGINS has entries that are not origins: ${badOrigins.join(', ')}. ` +
+        'Fix: use comma-separated origins without a path, e.g. https://localhost,capacitor://localhost (empty turns the Android app off).',
+    );
+  }
+
   const demo = value('DEMO_MODE').toLowerCase() === 'true';
+  if (production) {
+    const plainHttp = parseAppOrigins(env.APP_ORIGINS).origins.filter((o) => {
+      const url = new URL(o);
+      return url.protocol === 'http:' && !isLocalHost(url.hostname);
+    });
+    if (plainHttp.length > 0) {
+      warnings.push(
+        `APP_ORIGINS has plain http origins: ${plainHttp.join(', ')}. The Android app's Bearer token would travel unencrypted from there. ` +
+          'Fix: use https:// origins (or capacitor://localhost) in production.',
+      );
+    }
+  }
   if (demo && publicHost) {
     errors.push(
       'DEMO_MODE=true lets anybody who opens the page sign in without a password, and this server is reachable at a public address. ' +

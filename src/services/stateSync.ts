@@ -1,8 +1,9 @@
 import type { HubState } from '../types/hub';
+import { apiFetch } from './api';
 
 export async function fetchRemoteState(): Promise<{ state: HubState | null; rev: number } | null> {
   try {
-    const res = await fetch('/api/state');
+    const res = await apiFetch('/api/state');
     if (!res.ok) return null;
     return (await res.json()) as { state: HubState | null; rev: number };
   } catch {
@@ -13,7 +14,7 @@ export async function fetchRemoteState(): Promise<{ state: HubState | null; rev:
 /** Saves the settings on the server. Returns the new revision, or null if it failed. */
 export async function saveRemoteState(state: HubState): Promise<number | null> {
   try {
-    const res = await fetch('/api/state', {
+    const res = await apiFetch('/api/state', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ state }),

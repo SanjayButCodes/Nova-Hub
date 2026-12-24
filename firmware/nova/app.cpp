@@ -294,6 +294,13 @@ void App::onButton(const ButtonEvent& event) {
   }
 
   const bool busy = ringer_.ringing() || mode_ != Mode::Normal;
+  // Any press puts away a message from the web app (it can stay for an hour) and does nothing else.
+  if (!busy && lcdMessageOn_ && noticeShowing()) {
+    noticeOn_ = false;
+    lcdMessageOn_ = false;
+    if (event.button == Button::C && event.press == Press::Long) cPressUsed_ = true;
+    return;
+  }
   if (ringer_.ringing()) onRingingButton(event);
   else if (mode_ == Mode::Hotspot) onHotspotButton(event);
   else if (mode_ == Mode::Bluetooth) onBluetoothButton(event);
@@ -518,7 +525,7 @@ void App::showLcdMessage(const nova::Command& cmd) {
   if (ringer_.ringing() || mode_ != Mode::Normal || otaStage_ != OtaStage::Idle) return;
   const std::string top = lcdLine(cmd.lcdTop), bottom = lcdLine(cmd.lcdBottom);
   if (blank(top) && blank(bottom)) return;
-  showNotice(top, bottom, static_cast<uint32_t>(clampInt(cmd.lcdSeconds, 2, 60)) * 1000u);
+  showNotice(top, bottom, static_cast<uint32_t>(clampInt(cmd.lcdSeconds, 2, 3600)) * 1000u);
   lcdMessageOn_ = true;
   lcd_.setBrightness(100);
   cue(nova::Tone::Ping, config_.soundMessages);
@@ -780,7 +787,7 @@ void App::updateTimer() {
 
   // tick() has already moved on to the next phase.
   const bool focusEnded = pomodoro_.phase() == nova::Pomodoro::Phase::Break;
-  const bool silent = ringer_.ringing() || mode_ == Mode::Bluetooth || !config_.soundEnabled;  // the chime would replace the alarm or queue up
+  const bool silent = ringer_.ringing() || mode_ == Mode::Bluetooth || !config_.soundEnabled || !config_.soundTimer;  // the chime would replace the alarm or queue up
   if (!silent) audio_.playOnce(nova::Tone::Chime, std::min(config_.maxVolumePct, kChimeMaxVolumePct));
   net_.reportEvent("POMODORO_PHASE_DONE");
   ui_.gotoPage(nova::Page::Timer, millis());

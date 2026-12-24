@@ -4,6 +4,7 @@ import type {
   Esp32CommandType,
   NovaDeviceStatus,
 } from '../types/hub';
+import { apiFetch } from './api';
 
 export function buildBackendCommand(
   command: Esp32CommandType,
@@ -86,7 +87,7 @@ export async function dispatchEsp32Command(
   }
 
   try {
-    const res = await fetch('/api/nova/commands', {
+    const res = await apiFetch('/api/nova/commands', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(envelope),
@@ -107,7 +108,7 @@ export type NovaStatusFetch =
 
 export async function fetchNovaDeviceStatus(): Promise<NovaStatusFetch> {
   try {
-    const res = await fetch('/api/nova/status');
+    const res = await apiFetch('/api/nova/status');
     if (res.status === 401) return { ok: false, reason: 'signed-out' };
     if (!res.ok) return { ok: false, reason: 'server' };
     const data = (await res.json()) as { status?: NovaDeviceStatus; stateRev?: number };
@@ -126,7 +127,7 @@ export async function fetchNovaDeviceStatus(): Promise<NovaStatusFetch> {
 
 export async function fetchDeviceInfo(): Promise<DeviceInfo | null> {
   try {
-    const res = await fetch('/api/device');
+    const res = await apiFetch('/api/device');
     return res.ok ? ((await res.json()) as DeviceInfo) : null;
   } catch {
     return null;
@@ -136,7 +137,7 @@ export async function fetchDeviceInfo(): Promise<DeviceInfo | null> {
 /** Creates a new device token. The ESP32 must be given the new one afterwards. */
 export async function rotateDeviceToken(): Promise<DeviceInfo | null> {
   try {
-    const res = await fetch('/api/device/token', {
+    const res = await apiFetch('/api/device/token', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: '{}',

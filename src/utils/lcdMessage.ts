@@ -6,8 +6,16 @@ import { defaultView, Ui } from './lcdUi';
 
 export const LCD_MESSAGE_MAX = LCD_WIDTH;
 /** How long the message can stay on the screen. */
-export const LCD_MESSAGE_SECONDS = [3, 5, 8, 15, 30, 60] as const;
+export const LCD_MESSAGE_SECONDS = [3, 5, 8, 15, 30, 60, 120, 300, 600, 900, 1800, 3600] as const;
 export const LCD_MESSAGE_DEFAULT_SECONDS = 8;
+
+/** "30 seconds", "1 minute", "2 minutes", "1 hour". */
+export function formatLcdDuration(seconds: number): string {
+  const unit = (n: number, name: string) => `${n} ${name}${n === 1 ? '' : 's'}`;
+  if (seconds >= 3600 && seconds % 3600 === 0) return unit(seconds / 3600, 'hour');
+  if (seconds >= 60 && seconds % 60 === 0) return unit(seconds / 60, 'minute');
+  return unit(seconds, 'second');
+}
 
 export interface LcdMessagePreset {
   label: string;

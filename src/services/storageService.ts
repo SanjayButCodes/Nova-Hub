@@ -380,6 +380,7 @@ export function loadEsp32Config(): Esp32HardwareConfig {
     soundMessages: typeof saved.soundMessages === 'boolean' ? saved.soundMessages : defaults.soundMessages,
     soundReminders: typeof saved.soundReminders === 'boolean' ? saved.soundReminders : defaults.soundReminders,
     soundFocus: typeof saved.soundFocus === 'boolean' ? saved.soundFocus : defaults.soundFocus,
+    soundTimer: typeof saved.soundTimer === 'boolean' ? saved.soundTimer : defaults.soundTimer,
     reminderLeadMinutes: savedNumber(saved.reminderLeadMinutes, 1, 30, defaults.reminderLeadMinutes),
     soundVolumePct: savedNumber(saved.soundVolumePct, 10, 100, defaults.soundVolumePct),
     focusVolumePct: savedNumber(saved.focusVolumePct, 5, 100, defaults.focusVolumePct),

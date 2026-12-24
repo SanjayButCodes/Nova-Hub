@@ -54,7 +54,7 @@ struct Command {
   std::string voiceScript;
 
   std::string lcdTop, lcdBottom;  // LcdMessage: printable ASCII, at most 16 characters each
-  int lcdSeconds = 8;             // 2 to 60
+  int lcdSeconds = 8;             // 2 to 3600
 
   std::string fwVersion, fwSha256;  // FirmwareUpdate: as sent (the version is cut to 16 characters); nova_ota.h checks them
   int fwSize = -1;                  // -1 when missing

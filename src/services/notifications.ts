@@ -1,9 +1,12 @@
 import type { PushNotificationConfig } from '../types/hub';
+import { nativeAlertsSupported, requestNativeAlerts, showNativeNotification } from '../native/nativeNotifications';
+import { isNativeApp } from './api';
 
 let swRegPromise: Promise<ServiceWorkerRegistration | null> | null = null;
 
 // Phones only show notifications through a service worker.
 async function ensureServiceWorker(): Promise<ServiceWorkerRegistration | null> {
+  if (isNativeApp()) return null;
   if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return null;
   swRegPromise ??= navigator.serviceWorker.register('/sw.js').catch(() => null);
   return swRegPromise;
@@ -13,6 +16,7 @@ export async function requestBrowserAlerts(): Promise<{
   permissionState: PushNotificationConfig['permissionState'];
   message: string;
 }> {
+  if (isNativeApp()) return requestNativeAlerts();
   if (typeof window === 'undefined' || typeof Notification === 'undefined') {
     return { permissionState: 'unsupported', message: 'Notifications are not supported in this browser.' };
   }
@@ -40,6 +44,7 @@ export async function showNovaNotification(params: {
   body: string;
   tag: string;
 }): Promise<boolean> {
+  if (nativeAlertsSupported()) return showNativeNotification(params);
   if (typeof window === 'undefined' || typeof Notification === 'undefined') return false;
   if (Notification.permission !== 'granted') return false;
 

@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Nova Hub</string>
+    <string name="title_activity_main">Nova Hub</string>
+    <string name="package_name">org.novahub.app</string>
+    <string name="custom_url_scheme">org.novahub.app</string>
+    <string name="widget_description">Your next alarm and next meeting at a glance.</string>
+    <string name="widget_next_alarm">Next alarm</string>
+    <string name="widget_next_meeting">Next meeting</string>
+    <string name="widget_no_alarm">No alarm set</string>
+    <string name="widget_no_meeting">No meetings left today</string>
+</resources>

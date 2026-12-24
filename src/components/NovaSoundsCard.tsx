@@ -9,6 +9,7 @@ export type SoundSettings = Pick<
   | 'soundMessages'
   | 'soundReminders'
   | 'soundFocus'
+  | 'soundTimer'
   | 'reminderLeadMinutes'
   | 'soundVolumePct'
   | 'focusVolumePct'
@@ -19,13 +20,14 @@ interface NovaSoundsCardProps {
   onSave: (next: Esp32HardwareConfig, origin?: { x: number; y: number }) => void;
 }
 
-type SwitchKey = 'soundClicks' | 'soundMessages' | 'soundReminders' | 'soundFocus';
+type SwitchKey = 'soundClicks' | 'soundMessages' | 'soundReminders' | 'soundFocus' | 'soundTimer';
 
 const ROWS: { key: SwitchKey; title: string; hint: string }[] = [
   { key: 'soundClicks', title: 'Button clicks', hint: 'A soft tick when you press a Nova button.' },
   { key: 'soundMessages', title: 'Message ping', hint: 'A short ping when a message appears on the screen.' },
   { key: 'soundReminders', title: 'Meeting reminder', hint: 'A gentle chime shortly before a meeting.' },
   { key: 'soundFocus', title: 'Focus sound', hint: 'Quiet brown noise while a focus session runs.' },
+  { key: 'soundTimer', title: 'Timer chime', hint: 'The chime when a focus or break ends.' },
 ];
 
 function Switch({
@@ -67,6 +69,7 @@ function pickSounds(config: Esp32HardwareConfig): SoundSettings {
     soundMessages: config.soundMessages,
     soundReminders: config.soundReminders,
     soundFocus: config.soundFocus,
+    soundTimer: config.soundTimer,
     reminderLeadMinutes: config.reminderLeadMinutes,
     soundVolumePct: config.soundVolumePct,
     focusVolumePct: config.focusVolumePct,
@@ -126,12 +129,13 @@ export default function NovaSoundsCard({ config, onSave }: NovaSoundsCardProps) 
               ? 'Muted. Only alarms and the timer ring.'
               : 'Little sounds from the speaker. Alarms always ring.'}
           </p>
+          {muted && <p className="mt-0.5 text-[11px] text-slate-600">Muted: these apply once sounds are on.</p>}
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <span className="text-[11px] font-medium text-slate-600">{muted ? 'Muted' : 'On'}</span>
           <Switch
             checked={draft.soundEnabled}
-            label="Sounds on or off (alarms always ring)"
+            label="Mute all sounds (alarms always ring)"
             onChange={(next, el) => toggle('soundEnabled', next, el)}
           />
         </div>
@@ -139,14 +143,16 @@ export default function NovaSoundsCard({ config, onSave }: NovaSoundsCardProps) 
 
       <ul className="flex flex-col divide-y divide-slate-200/60">
         {ROWS.map((row) => (
-          <li key={row.key} className="flex items-center justify-between gap-3 py-2.5">
+          <li
+            key={row.key}
+            className={`flex items-center justify-between gap-3 py-2.5 transition-opacity ${muted ? 'opacity-60' : ''}`}
+          >
             <div className="min-w-0">
               <p className="text-sm font-medium text-slate-900">{row.title}</p>
               <p className="text-[11px] text-slate-600">{row.hint}</p>
             </div>
             <Switch
               checked={draft[row.key]}
-              disabled={muted}
               label={row.title}
               onChange={(next, el) => toggle(row.key, next, el)}
             />

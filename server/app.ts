@@ -1,12 +1,12 @@
 import express, { type ErrorRequestHandler, type Express } from 'express';
-import { createAuth, loadSecret } from './auth';
+import { createAuth, isAppSignIn, loadSecret } from './auth';
 import { BriefingService, type BriefingServiceOptions } from './briefing';
 import type { Config } from './config';
 import { DemoWorkspace } from './demo';
 import { DeviceHub, deviceFirmwareRouter, deviceRouter } from './device';
 import { FirmwareStore } from './firmware';
 import { GoogleWorkspace, WorkspaceError, type Workspace } from './google';
-import { healthCheck, requestLogger, securityHeaders } from './http';
+import { appCors, healthCheck, requestLogger, securityHeaders } from './http';
 import { RateLimiter, rateLimit } from './ratelimit';
 import { createApiRouter } from './routes';
 import { Store } from './store';
@@ -29,6 +29,8 @@ export interface AppLimits {
   briefing: LimitSetting;
   /** The Nova's firmware download, counted per device. */
   firmware: LimitSetting;
+  /** Swapping an Android sign-in code for a token. */
+  appExchange: LimitSetting;
 }
 
 export const DEFAULT_LIMITS: AppLimits = {
@@ -37,6 +39,7 @@ export const DEFAULT_LIMITS: AppLimits = {
   api: { windowMs: 60_000, max: 600 },
   briefing: { windowMs: 60_000, max: 6 },
   firmware: { windowMs: 60_000, max: 10 },
+  appExchange: { windowMs: 10 * 60_000, max: 20 },
 };
 
 export interface AppOptions {
@@ -51,6 +54,10 @@ export interface AppOptions {
   briefing?: BriefingServiceOptions;
   /** Lets tests use small limits. */
   limits?: Partial<AppLimits>;
+  /** How long an Android sign-in code works (default 2 minutes). Tests use a short one. */
+  appCodeTtlMs?: number;
+  /** Clock for the sign-in code expiry; tests inject a fake one. */
+  now?: () => number;
 }
 
 const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
@@ -67,6 +74,14 @@ const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     res.status(400).json({ error: 'Invalid JSON request body.' });
     return;
   }
+  // Client errors raised by middleware (body-parser 415, bad charset, ...) are not server faults.
+  const { status, statusCode, expose, message } = (err ?? {}) as Record<string, unknown>;
+  const isClientError = (s: unknown): s is number => Number.isInteger(s) && (s as number) >= 400 && (s as number) < 500;
+  const clientStatus = [status, statusCode].find(isClientError);
+  if (clientStatus) {
+    res.status(clientStatus).json({ error: expose === true && typeof message === 'string' ? message : 'Bad request.' });
+    return;
+  }
   console.error('Unexpected server error:', err);
   res.status(500).json({ error: 'Something went wrong on the server.' });
 };
@@ -79,10 +94,13 @@ export async function createApp(cfg: Config, options: AppOptions = {}) {
   const firmware = new FirmwareStore(cfg.dataDir);
   const hub = new DeviceHub(store, workspace, options.weather, firmware);
   const briefing = new BriefingService(cfg, options.briefing);
-  const auth = createAuth(cfg, store, workspace, secret);
-
   const limits = { ...DEFAULT_LIMITS, ...options.limits };
   const limiter = (setting: LimitSetting) => new RateLimiter(setting.windowMs, setting.max);
+  const auth = createAuth(cfg, store, workspace, secret, {
+    appCodeTtlMs: options.appCodeTtlMs,
+    now: options.now,
+    exchangeLimiter: limiter(limits.appExchange),
+  });
 
   const app = express();
   app.disable('x-powered-by');
@@ -94,7 +112,10 @@ export async function createApp(cfg: Config, options: AppOptions = {}) {
 
   app.use(
     '/auth',
-    rateLimit(limiter(limits.auth), { onLimit: (_req, res) => res.redirect('/?auth_error=rate_limited') }),
+    rateLimit(limiter(limits.auth), {
+      onLimit: (req, res) =>
+        res.redirect(isAppSignIn(req) ? 'novahub://auth?error=rate_limited' : '/?auth_error=rate_limited'),
+    }),
     auth.pages,
   );
   app.use(
@@ -103,6 +124,8 @@ export async function createApp(cfg: Config, options: AppOptions = {}) {
     deviceFirmwareRouter(store, firmware, limiter(limits.firmware)),
   );
   app.use('/api/esp32', rateLimit(limiter(limits.sync)), deviceRouter(hub, store));
+  // After the ESP32 routes above: the Nova is not a browser and gets no CORS headers.
+  if (cfg.appOrigins.length > 0) app.use('/api', appCors(cfg.appOrigins));
   app.use('/api', rateLimit(limiter(limits.api)));
   app.post(
     '/api/briefing',

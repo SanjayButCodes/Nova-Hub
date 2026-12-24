@@ -43,6 +43,37 @@ export function securityHeaders(cfg: Pick<Config, 'production' | 'secureCookies'
   };
 }
 
+/**
+ * CORS for the Android app's WebView (mount on /api). Only exact origins from APP_ORIGINS get headers.
+ * No credentials header: the app signs in with a Bearer token, never with cookies.
+ */
+export function appCors(origins: readonly string[]): RequestHandler {
+  const allowed = new Set(origins);
+  return (req, res, next) => {
+    // The answer depends on Origin even when no headers are added, so caches must key on it.
+    res.vary('Origin');
+    const origin = req.get('origin');
+    // The ESP32 device endpoints are not for browsers.
+    if (!origin || !allowed.has(origin) || req.path === '/esp32' || req.path.startsWith('/esp32/')) {
+      next();
+      return;
+    }
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+    res.setHeader('Access-Control-Max-Age', '600');
+    // Lets the app read how long to wait after a 429.
+    res.setHeader('Access-Control-Expose-Headers', 'Retry-After');
+    // securityHeaders sends no Cross-Origin-Resource-Policy today; this keeps a future same-origin value from blocking the app.
+    if (res.getHeader('Cross-Origin-Resource-Policy')) res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    if (req.method === 'OPTIONS') {
+      res.status(204).end();
+      return;
+    }
+    next();
+  };
+}
+
 /** GET /healthz for load balancers and Docker. No login, no secrets. */
 export const healthCheck: RequestHandler = (_req, res) => {
   res.setHeader('Cache-Control', 'no-store');

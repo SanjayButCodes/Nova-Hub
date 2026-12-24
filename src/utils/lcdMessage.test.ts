@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   buildLcdMessage,
+  formatLcdDuration,
   isLcdMessageEmpty,
   lcdMessageRows,
   LCD_MESSAGE_DEFAULT_SECONDS,
@@ -62,8 +63,23 @@ test('the message to send is cleaned and the duration comes from the list', () =
   assert.deepEqual(buildLcdMessage('  Café  time ', 'Go 🚀', 15), { top: 'Cafe time', bottom: 'Go', seconds: 15 });
   assert.equal(buildLcdMessage('a', 'b', 7).seconds, LCD_MESSAGE_DEFAULT_SECONDS);
   assert.equal(buildLcdMessage('a', 'b', Number.NaN).seconds, LCD_MESSAGE_DEFAULT_SECONDS);
-  assert.deepEqual([...LCD_MESSAGE_SECONDS], [3, 5, 8, 15, 30, 60]);
+  assert.deepEqual([...LCD_MESSAGE_SECONDS], [3, 5, 8, 15, 30, 60, 120, 300, 600, 900, 1800, 3600]);
   assert.ok(LCD_MESSAGE_SECONDS.includes(LCD_MESSAGE_DEFAULT_SECONDS as 8));
+  for (const s of LCD_MESSAGE_SECONDS) assert.equal(buildLcdMessage('a', 'b', s).seconds, s);
+  assert.equal(buildLcdMessage('a', 'b', 90).seconds, LCD_MESSAGE_DEFAULT_SECONDS);
+});
+
+test('durations read as seconds, minutes or hours', () => {
+  assert.equal(formatLcdDuration(3), '3 seconds');
+  assert.equal(formatLcdDuration(30), '30 seconds');
+  assert.equal(formatLcdDuration(60), '1 minute');
+  assert.equal(formatLcdDuration(120), '2 minutes');
+  assert.equal(formatLcdDuration(900), '15 minutes');
+  assert.equal(formatLcdDuration(1800), '30 minutes');
+  assert.equal(formatLcdDuration(3600), '1 hour');
+  assert.equal(formatLcdDuration(7200), '2 hours');
+  assert.equal(formatLcdDuration(90), '90 seconds');
+  assert.equal(formatLcdDuration(1), '1 second');
 });
 
 test('the presets fit on the display as they are', () => {

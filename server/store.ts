@@ -24,6 +24,8 @@ export interface UserRecord {
   stateRev: number;
   briefing: StoredBriefing | null;
   createdAt: string;
+  /** Goes up on logout; session tokens carry the value they were issued at. Missing means 0. */
+  sessionVersion?: number;
 }
 
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;

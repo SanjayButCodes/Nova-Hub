@@ -73,12 +73,14 @@ static void testParseLcdMessage() {
   CHECK_EQ(c.lcdBottom, "WORLD");
   CHECK_EQ(c.lcdSeconds, 10);
 
-  // seconds: default 8, clamped to 2..60, not a number = default
+  // seconds: default 8, clamped to 2..3600, not a number = default
   CHECK_EQ(parseOne("LCD_MESSAGE", "{\"top\":\"A\"}").lcdSeconds, 8);
   CHECK_EQ(parseOne("LCD_MESSAGE", "{\"top\":\"A\",\"seconds\":0}").lcdSeconds, 2);
   CHECK_EQ(parseOne("LCD_MESSAGE", "{\"top\":\"A\",\"seconds\":1}").lcdSeconds, 2);
-  CHECK_EQ(parseOne("LCD_MESSAGE", "{\"top\":\"A\",\"seconds\":61}").lcdSeconds, 60);
-  CHECK_EQ(parseOne("LCD_MESSAGE", "{\"top\":\"A\",\"seconds\":100000}").lcdSeconds, 60);
+  CHECK_EQ(parseOne("LCD_MESSAGE", "{\"top\":\"A\",\"seconds\":61}").lcdSeconds, 61);
+  CHECK_EQ(parseOne("LCD_MESSAGE", "{\"top\":\"A\",\"seconds\":3600}").lcdSeconds, 3600);
+  CHECK_EQ(parseOne("LCD_MESSAGE", "{\"top\":\"A\",\"seconds\":3601}").lcdSeconds, 3600);
+  CHECK_EQ(parseOne("LCD_MESSAGE", "{\"top\":\"A\",\"seconds\":100000}").lcdSeconds, 3600);
   CHECK_EQ(parseOne("LCD_MESSAGE", "{\"top\":\"A\",\"seconds\":-5}").lcdSeconds, 2);
   CHECK_EQ(parseOne("LCD_MESSAGE", "{\"top\":\"A\",\"seconds\":\"ten\"}").lcdSeconds, 8);
   CHECK_EQ(parseOne("LCD_MESSAGE", "{\"top\":\"A\",\"seconds\":2}").lcdSeconds, 2);

@@ -165,6 +165,7 @@ export interface Esp32HardwareConfig {
   soundMessages: boolean;
   soundReminders: boolean;
   soundFocus: boolean;
+  soundTimer: boolean;
   reminderLeadMinutes: number;
   soundVolumePct: number;
   focusVolumePct: number;

@@ -2,8 +2,8 @@
 //
 //   ESP32 DevKit V1          Part
 //   ---------------          ----------------------------------------------
-//   GPIO21 (SDA)  ---------  LCD backpack SDA
-//   GPIO22 (SCL)  ---------  LCD backpack SCL
+//   GPIO13 (D13, SDA)  ----  LCD backpack SDA
+//   GPIO12 (D12, SCL)  ----  LCD backpack SCL   (GPIO12 is a boot pin, see README)
 //   VIN (5 V)     ---------  LCD backpack VCC       (the LCD needs 5 V)
 //   GND           ---------  LCD backpack GND
 //
@@ -23,8 +23,8 @@
 #define NOVA_FIRMWARE_VERSION "1.0"
 
 // ---- LCD (16x2 with an I2C backpack) -------------------------------------------------
-#define PIN_I2C_SDA 21
-#define PIN_I2C_SCL 22
+#define PIN_I2C_SDA 13
+#define PIN_I2C_SCL 12
 #define LCD_I2C_ADDRESS 0x27  // The Nova also tries 0x3F by itself.
 // Optional: a GPIO that switches the backlight through a transistor, so it can really dim.
 // Use -1 for the plain backpack (the backlight is then only on or off).

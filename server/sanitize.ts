@@ -100,6 +100,7 @@ export function sanitizeEsp32Config(raw: unknown): Esp32HardwareConfig {
     soundMessages: flag(cfg.soundMessages, defaults.soundMessages),
     soundReminders: flag(cfg.soundReminders, defaults.soundReminders),
     soundFocus: flag(cfg.soundFocus, defaults.soundFocus),
+    soundTimer: flag(cfg.soundTimer, defaults.soundTimer),
     reminderLeadMinutes: clampInt(cfg.reminderLeadMinutes, 1, 30, defaults.reminderLeadMinutes),
     soundVolumePct: clampInt(cfg.soundVolumePct, 10, 100, defaults.soundVolumePct),
     focusVolumePct: clampInt(cfg.focusVolumePct, 5, 100, defaults.focusVolumePct),

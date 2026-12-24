@@ -6,6 +6,7 @@ import type {
   UserLocationPref,
 } from '../types/hub';
 import { readBriefingFallback, type BriefingFallbackText } from '../utils/today';
+import { apiFetch } from './api';
 
 export async function fetchLiveWeather(params: {
   lat?: number;
@@ -23,7 +24,7 @@ export async function fetchLiveWeather(params: {
     qs.set('tz', params.tz);
   }
 
-  const res = await fetch(`/api/weather?${qs.toString()}`);
+  const res = await apiFetch(`/api/weather?${qs.toString()}`);
   const data = (await res.json().catch(() => ({}))) as { weather?: BriefingWeather; error?: string };
   if (!res.ok || !data.weather) {
     throw new Error(data.error || 'Could not load live weather.');
@@ -69,7 +70,7 @@ export async function generatePersonalizedBriefing(params: {
   briefingPreferences?: string;
   now: Date;
 }): Promise<GeneratedBriefingResult> {
-  const res = await fetch('/api/briefing', {
+  const res = await apiFetch('/api/briefing', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({

@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
 import { Send } from 'lucide-react';
 import {
   buildLcdMessage,
+  formatLcdDuration,
   isLcdMessageEmpty,
   lcdMessageRows,
   LCD_MESSAGE_DEFAULT_SECONDS,
@@ -51,8 +52,8 @@ export default function NovaLcdMessageCard({ onSend, online }: NovaLcdMessageCar
     onSend(message);
     setSentNote(
       online
-        ? `Sent. The Nova shows it for ${message.seconds} s.`
-        : `Queued. The Nova shows it for ${message.seconds} s once it is back online.`,
+        ? `Sent. The Nova shows it for ${formatLcdDuration(message.seconds)}.`
+        : `Queued. The Nova shows it for ${formatLcdDuration(message.seconds)} once it is back online.`,
     );
   };
 
@@ -71,7 +72,7 @@ export default function NovaLcdMessageCard({ onSend, online }: NovaLcdMessageCar
         <h3 id={`${id}-heading`} className="text-base font-semibold tracking-tight text-slate-900">
           Send text to the Nova screen
         </h3>
-        <p className="mt-0.5 text-xs text-slate-600">Two lines of up to {LCD_MESSAGE_MAX} characters, shown for a few seconds.</p>
+        <p className="mt-0.5 text-xs text-slate-600">Two lines of up to {LCD_MESSAGE_MAX} characters, shown for as long as you choose. Any button on the Nova puts a message away early.</p>
       </div>
 
       <div className="rounded-2xl bg-[#1e293b] p-2.5 shadow-inner sm:p-3">
@@ -130,7 +131,7 @@ export default function NovaLcdMessageCard({ onSend, online }: NovaLcdMessageCar
             >
               {LCD_MESSAGE_SECONDS.map((s) => (
                 <option key={s} value={s}>
-                  {s} seconds
+                  {formatLcdDuration(s)}
                 </option>
               ))}
             </select>

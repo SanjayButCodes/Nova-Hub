@@ -36,12 +36,18 @@ import {
   fetchNovaDeviceStatus,
 } from './services/esp32CommandBridge';
 import {
+  AUTH_EVENT,
   fetchSession,
   reconnectGoogle,
   signOut,
   startGoogleSignIn,
   takeAuthErrorNotice,
+  type AuthEventDetail,
 } from './services/auth';
+import { isNativeApp } from './services/api';
+import { syncNativeSchedule } from './native/nativeNotifications';
+import { currentTimeZone, onAppResume } from './native/lifecycle';
+import { buildWidgetData, pushWidgetData } from './native/widget';
 import { requestBrowserAlerts, showNovaNotification } from './services/notifications';
 import { fetchRemoteState, saveRemoteState } from './services/stateSync';
 import {
@@ -174,6 +180,7 @@ export default function App() {
   const [isDemo, setIsDemo] = useState(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [authNotice, setAuthNotice] = useState<string | null>(() => takeAuthErrorNotice());
+  const [sessionNonce, setSessionNonce] = useState(0);
 
   // Responsive desktop vs mobile workspace tracking
   const [isDesktop, setIsDesktop] = useState<boolean>(() =>
@@ -987,7 +994,61 @@ export default function App() {
     return () => {
       cancelled = true;
     };
+  }, [sessionNonce]);
+
+  // The Android app signs in through the system browser; its result arrives as an event.
+  useEffect(() => {
+    const onAuth = (event: Event) => {
+      const detail = (event as CustomEvent<AuthEventDetail>).detail;
+      if (detail.type === 'signed-in') {
+        setAuthNotice(detail.notice ?? null);
+        if (detail.notice) setAlertToast({ title: 'Google access incomplete', body: detail.notice });
+        setSessionNonce((n) => n + 1);
+        return;
+      }
+      if (detail.type === 'signed-out') {
+        setIsLoggingIn(false);
+        setAuthNotice('You were signed out. Please sign in again.');
+        setSessionNonce((n) => n + 1);
+        return;
+      }
+      setIsLoggingIn(false);
+      if (detail.type === 'error') setAuthNotice(detail.message);
+    };
+    window.addEventListener(AUTH_EVENT, onAuth);
+    return () => window.removeEventListener(AUTH_EVENT, onAuth);
   }, []);
+
+  // Android: keep phone alarms, event reminders and the home-screen widget in step with the app.
+  const [timeZone, setTimeZone] = useState(currentTimeZone);
+  useEffect(() => {
+    if (!isNativeApp()) return;
+    const run = () => {
+      void syncNativeSchedule({
+        alarms,
+        events: calendarEvents,
+        remindersEnabled: pushConfig.remindersEnabled,
+        leadMinutes: esp32Config.reminderLeadMinutes,
+      });
+      void pushWidgetData(buildWidgetData(alarms, calendarEvents, new Date()));
+    };
+    const timer = window.setTimeout(run, 500);
+    const stopResume = onAppResume(() => {
+      setTimeZone(currentTimeZone());
+      run();
+    });
+    return () => {
+      window.clearTimeout(timer);
+      stopResume();
+    };
+  }, [
+    alarms,
+    calendarEvents,
+    esp32Config.reminderLeadMinutes,
+    pushConfig.permissionState,
+    pushConfig.remindersEnabled,
+    timeZone,
+  ]);
 
   // Settings saved on the server (never includes Wi-Fi/Hotspot passwords)
   const hubStateToPersist = useMemo<HubState>(

@@ -54,6 +54,7 @@ struct HardwareConfig {
   bool soundMessages = true;   // a ping when a message arrives on the screen
   bool soundReminders = true;  // a chime shortly before a meeting starts
   bool soundFocus = true;      // quiet background noise while the focus timer runs
+  bool soundTimer = true;      // the chime when a focus or break phase ends
   int reminderLeadMinutes = 5;
   int soundVolumePct = 40;     // clicks, pings and reminders
   int focusVolumePct = 30;     // the background noise

@@ -1,6 +1,7 @@
 import type { CalendarEvent, GoogleTaskItem, GoogleTaskList } from '../types/hub';
 import type { RawGoogleTask, RawGoogleTaskList, RawGoogleCalendarEvent } from '../types/google';
 import { mapGoogleCalendarEvents } from '../utils/calendarMapping';
+import { apiFetch } from './api';
 
 /** Google needs to be (re)connected on the server. */
 export class WorkspaceAuthError extends Error {
@@ -14,7 +15,7 @@ export class WorkspaceAuthError extends Error {
 
 // The server keeps the Google login, so the browser only talks to our own /api.
 async function workspaceFetch<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
+  const res = await apiFetch(url, {
     ...init,
     headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
   });

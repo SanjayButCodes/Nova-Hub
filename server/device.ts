@@ -453,7 +453,7 @@ export class DeviceHub {
           throw new CommandError('One message per second, please wait a moment.', 429);
         }
         rt.lastLcdMessageAt = Date.now();
-        const seconds = payload.seconds === undefined || payload.seconds === null ? 8 : clampInt(payload.seconds, 2, 60, 8);
+        const seconds = payload.seconds === undefined || payload.seconds === null ? 8 : clampInt(payload.seconds, 2, 3600, 8);
         return { top, bottom, seconds };
       }
       case 'FIRMWARE_UPDATE': {

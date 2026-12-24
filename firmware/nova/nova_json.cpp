@@ -85,6 +85,7 @@ void parseConfig(JsonObjectConst c, HardwareConfig& out) {
   out.soundMessages = flag(c["soundMessages"], out.soundMessages);
   out.soundReminders = flag(c["soundReminders"], out.soundReminders);
   out.soundFocus = flag(c["soundFocus"], out.soundFocus);
+  out.soundTimer = flag(c["soundTimer"], out.soundTimer);
   out.reminderLeadMinutes = clampInt(num(c["reminderLeadMinutes"], out.reminderLeadMinutes), 1, 30);
   out.soundVolumePct = clampInt(num(c["soundVolumePct"], out.soundVolumePct), 10, 100);
   out.focusVolumePct = clampInt(num(c["focusVolumePct"], out.focusVolumePct), 5, 100);
@@ -195,7 +196,7 @@ void parseCommand(JsonObjectConst c, Command& cmd) {
 
   cmd.lcdTop = asciiText(str(p["top"]), 16);
   cmd.lcdBottom = asciiText(str(p["bottom"]), 16);
-  cmd.lcdSeconds = clampInt(num(p["seconds"], 8), 2, 60);
+  cmd.lcdSeconds = clampInt(num(p["seconds"], 8), 2, 3600);
 
   cmd.fwVersion = asciiText(str(p["version"]), 16);
   cmd.fwSize = num(p["size"], -1);
@@ -296,6 +297,7 @@ std::string configToJson(const HardwareConfig& c) {
   doc["soundMessages"] = c.soundMessages;
   doc["soundReminders"] = c.soundReminders;
   doc["soundFocus"] = c.soundFocus;
+  doc["soundTimer"] = c.soundTimer;
   doc["reminderLeadMinutes"] = c.reminderLeadMinutes;
   doc["soundVolumePct"] = c.soundVolumePct;
   doc["focusVolumePct"] = c.focusVolumePct;

@@ -34,7 +34,11 @@ export interface Config {
   /** How many dated copies of each user file to keep. 0 turns backups off. */
   backupKeep: number;
   distDir: string;
+  /** Exact origins of the Android app's WebView that may call /api with a Bearer token (CORS). */
+  appOrigins: string[];
 }
+
+export const DEFAULT_APP_ORIGINS = 'https://localhost,capacitor://localhost';
 
 export const GOOGLE_SCOPES = [
   'openid',
@@ -54,6 +58,33 @@ export function parseBackupKeep(raw: string | undefined): number | null {
   if (text === '') return null;
   const n = Number(text);
   return Number.isInteger(n) && n >= 0 && n <= 100 ? n : null;
+}
+
+const APP_ORIGIN = /^(?:https?|capacitor):\/\/(?:[a-z0-9.-]+|\[[0-9a-f:]+\])(?::\d{1,5})?$/i;
+
+/**
+ * Reads APP_ORIGINS: comma-separated origins (http, https or capacitor scheme, no path).
+ * Missing means the Capacitor defaults; an empty value turns app CORS off. Invalid entries are listed, not used.
+ */
+export function parseAppOrigins(raw: string | undefined): { origins: string[]; invalid: string[] } {
+  const origins: string[] = [];
+  const invalid: string[] = [];
+  for (const part of (raw ?? DEFAULT_APP_ORIGINS).split(',')) {
+    const text = part.trim();
+    if (!text) continue;
+    let origin: string | null = null;
+    if (APP_ORIGIN.test(text)) {
+      try {
+        // URL drops default ports (https://x:443) the way browsers do in the Origin header.
+        origin = text.startsWith('capacitor:') ? text.toLowerCase() : new URL(text).origin;
+      } catch {
+        origin = null;
+      }
+    }
+    if (!origin) invalid.push(text);
+    else if (!origins.includes(origin)) origins.push(origin);
+  }
+  return { origins, invalid };
 }
 
 const PROXY_KEYWORDS = new Set(['loopback', 'linklocal', 'uniquelocal']);
@@ -107,5 +138,6 @@ export function loadConfig(
     dataDir: path.resolve(root, env.DATA_DIR?.trim() || 'data'),
     backupKeep: parseBackupKeep(env.BACKUP_KEEP) ?? 10,
     distDir: path.resolve(root, 'dist'),
+    appOrigins: parseAppOrigins(env.APP_ORIGINS).origins,
   };
 }
