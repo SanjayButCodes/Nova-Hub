@@ -8,9 +8,9 @@
 //   VIN (5 V)     ---------  LCD backpack VCC       (the LCD needs 5 V)
 //   GND           ---------  LCD backpack GND
 //
-//   Right side of the board (D4, D16 to D23):
-//   GPIO17  -- button A -- GND    next page (hold: previous page)
-//   GPIO16  -- button B -- GND    action    (start/pause the timer, next item)
+//   Right side of the board (D4, D18 to D23):
+//   GPIO23  -- button A -- GND    next page (hold: previous page)
+//   GPIO22  -- button B -- GND    action    (start/pause the timer, next item)
 //   GPIO4   -- button C -- GND    sync now  (hold 3 s: setup hotspot)
 //
 //   GPIO18  ---------------  MAX98357A BCLK
@@ -38,8 +38,8 @@
 #endif
 
 // ---- Buttons (to GND, the ESP32's own pull-ups are used) -------------------- ---------------------------------
-#define PIN_BTN_A 17
-#define PIN_BTN_B 16
+#define PIN_BTN_A 23
+#define PIN_BTN_B 22
 #define PIN_BTN_C 4
 
 // ---- Sound ---------------------------------------------------------------------------------
@@ -51,7 +51,7 @@
 #define PIN_I2S_BCLK 18
 #define PIN_I2S_LRC 19
 #define PIN_I2S_DIN 21
-#define PIN_BUZZER 23
+#define PIN_BUZZER 5
 
 // ---- Bluetooth speaker mode (needs the MAX98357A) ---------------------------------------------
 // 1 = the app's "Bluetooth mode" turns the Nova into a Bluetooth speaker for your phone.

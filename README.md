@@ -171,8 +171,8 @@ The Nova is an ESP32 board with a small screen, three buttons and a speaker. Its
 | | SCL | GPIO33 (D33) |
 | | VCC | VIN (5 V, the LCD needs 5 V) |
 | | GND | GND |
-| Button A | one leg | GPIO17 (D17) |
-| Button B | one leg | GPIO16 (D16) |
+| Button A | one leg | GPIO23 (D23) |
+| Button B | one leg | GPIO22 (D22) |
 | Button C | one leg | GPIO4 (D4) |
 | Buttons A, B and C | other leg | GND |
 | MAX98357A | BCLK | GPIO18 (D18) |
@@ -183,9 +183,9 @@ The Nova is an ESP32 board with a small screen, three buttons and a speaker. Its
 | | SD and GAIN | Leave unconnected |
 | Speaker | both wires | The + and - outputs of the MAX98357A |
 
-The ESP32 has its own pull-up resistors, so each button goes only between its pin and GND. A passive buzzer would go between GPIO23 and GND (see 5I). All pins can be changed in `config.h`.
+The ESP32 has its own pull-up resistors, so each button goes only between its pin and GND. A passive buzzer would go between GPIO5 and GND (see 5I). All pins can be changed in `config.h`.
 
-The pins are grouped by side of the DevKit board: the buttons and the amplifier use the pins D4 and D16 to D21 (one side), and the LCD uses D32 and D33 (the other side). On a board with the ESP32-WROVER chip GPIO16 and GPIO17 are taken by its extra memory: use `PIN_BTN_A` 22 and `PIN_BTN_B` 23 there.
+The pins are grouped by side of the DevKit board: the buttons and the amplifier use D4 and D18 to D23 (one side), and the LCD uses D32 and D33 (the other side). None of them is a boot pin, and GPIO16 and GPIO17 are not needed.
 
 ### C. Install the tools and upload
 
@@ -323,10 +323,10 @@ This only applies while the Nova is on your home Wi-Fi. The setup hotspot (hold 
 | `PIN_I2C_SDA`, `PIN_I2C_SCL` | 32, 33 | LCD wires |
 | `LCD_I2C_ADDRESS` | `0x27` | LCD address. The Nova also tries `0x3F` by itself. |
 | `PIN_LCD_BACKLIGHT_PWM` | -1 | A GPIO number lets the Nova really dim the backlight: that pin drives it through a transistor. -1 is the plain backpack: the backlight is only on or off. |
-| `PIN_BTN_A`, `PIN_BTN_B`, `PIN_BTN_C` | 17, 16, 4 | Buttons |
+| `PIN_BTN_A`, `PIN_BTN_B`, `PIN_BTN_C` | 23, 22, 4 | Buttons |
 | `NOVA_AUDIO` | `NOVA_AUDIO_I2S` | `NOVA_AUDIO_I2S`: MAX98357A and speaker. `NOVA_AUDIO_BUZZER`: passive buzzer on `PIN_BUZZER`. `NOVA_AUDIO_NONE`: no sound at all, everything else still works. |
 | `PIN_I2S_BCLK`, `PIN_I2S_LRC`, `PIN_I2S_DIN` | 18, 19, 21 | Amplifier wires |
-| `PIN_BUZZER` | 23 | Buzzer wire (the other leg goes to GND) |
+| `PIN_BUZZER` | 5 | Buzzer wire (the other leg goes to GND) |
 | `NOVA_BT_SPEAKER`, `NOVA_BT_NAME` | 0, `"Nova Hub"` | Bluetooth speaker mode on (1) or off (0), and the name your phone sees |
 | `NOVA_SETUP_SSID`, `NOVA_SETUP_PASSWORD_LENGTH` | `"Nova-Hub"`, 8 | Name of the setup hotspot and length of its random password |
 | `NOVA_HOSTNAME` | `"nova-hub"` | The Nova's name on your router |
