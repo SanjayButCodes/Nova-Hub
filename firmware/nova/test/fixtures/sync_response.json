@@ -1,0 +1,206 @@
+{
+  "ok": true,
+  "serverTimeMs": 1797998400000,
+  "pollSeconds": 5,
+  "commands": [
+    {
+      "id": "cmd-wifi",
+      "timestamp": "2026-12-23T04:00:00.000Z",
+      "command": "WIFI_CONNECT",
+      "payload": {
+        "ssid": "Home WiFi",
+        "password": "secret pass"
+      }
+    },
+    {
+      "id": "cmd-profiles",
+      "timestamp": "2026-12-23T04:00:00.000Z",
+      "command": "WIFI_PROFILES_SYNC",
+      "payload": {
+        "networks": [
+          {
+            "priority": 1,
+            "ssid": "Home WiFi",
+            "password": "secret pass"
+          },
+          {
+            "priority": 2,
+            "ssid": "Phone",
+            "password": "hotspot1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cmd-start",
+      "timestamp": "2026-12-23T04:00:00.000Z",
+      "command": "POMODORO_START",
+      "payload": {
+        "phase": "focus",
+        "durationSeconds": 1800,
+        "secondsRemaining": 1200
+      }
+    },
+    {
+      "id": "cmd-hotspot",
+      "timestamp": "2026-12-23T04:00:00.000Z",
+      "command": "HOTSPOT_MODE",
+      "payload": {
+        "enabled": true,
+        "ssid": "Nova-Hub",
+        "password": "12345678",
+        "redirectUrl": "http://192.168.4.1/"
+      }
+    },
+    {
+      "id": "cmd-bt",
+      "timestamp": "2026-12-23T04:00:00.000Z",
+      "command": "BLUETOOTH_MODE",
+      "payload": {
+        "enabled": true
+      }
+    },
+    {
+      "id": "cmd-ring",
+      "timestamp": "2026-12-23T04:00:00.000Z",
+      "command": "ALARM_TRIGGER",
+      "payload": {
+        "alarmId": "a1",
+        "label": "Wake up",
+        "time": "06:45",
+        "tone": "bell",
+        "rampSeconds": 20,
+        "maxVolumePct": 80,
+        "display": "*** WAKE UP! ***",
+        "test": true
+      }
+    },
+    {
+      "id": "cmd-dismiss",
+      "timestamp": "2026-12-23T04:00:00.000Z",
+      "command": "ALARM_DISMISS",
+      "payload": {
+        "speakMorningBrief": true,
+        "voiceScript": "Good morning."
+      }
+    },
+    {
+      "id": "cmd-lcd",
+      "timestamp": "2026-12-23T04:00:00.000Z",
+      "command": "LCD_MESSAGE",
+      "payload": {
+        "top": "HELLO NOVA",
+        "bottom": "DINNER AT 7",
+        "seconds": 12
+      }
+    },
+    {
+      "id": "cmd-ota",
+      "timestamp": "2026-12-23T04:00:00.000Z",
+      "command": "FIRMWARE_UPDATE",
+      "payload": {
+        "version": "1.1",
+        "size": 1400000,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "snapshotRev": 1797998401,
+  "snapshot": {
+    "dateKey": "2026-12-23",
+    "timezone": "Asia/Kolkata",
+    "utcOffsetMinutes": 330,
+    "googleLinked": true,
+    "events": [
+      {
+        "start": "00:00",
+        "end": "23:59",
+        "title": "Holiday",
+        "allDay": true
+      },
+      {
+        "start": "09:00",
+        "end": "10:00",
+        "title": "Team sync",
+        "allDay": false
+      },
+      {
+        "start": "11:00",
+        "end": "12:00",
+        "title": "Design review with a really long titl...",
+        "allDay": false
+      },
+      {
+        "start": "18:30",
+        "end": "20:00",
+        "title": "Evening class",
+        "allDay": false
+      }
+    ],
+    "tasks": {
+      "open": 4,
+      "top": [
+        "Buy milk",
+        "Send the invoice",
+        "Book dentist"
+      ]
+    },
+    "habits": {
+      "done": 1,
+      "total": 3,
+      "todo": [
+        "Stretch",
+        "Read 10 pages"
+      ]
+    },
+    "weather": {
+      "tempC": 24,
+      "feelsLikeC": 26,
+      "condition": "Partly Cloudy",
+      "highC": 29,
+      "lowC": 20,
+      "rainPct": 40,
+      "windKmh": 12,
+      "location": "Kochi"
+    },
+    "briefing": "Good morning. It is 24 degrees and partly cloudy in Kochi. You are in Team sync until 10:00 AM. You have 4 open tasks and 1 of 3 habits done.",
+    "alarms": [
+      {
+        "id": "a1",
+        "time": "06:45",
+        "label": "Wake up",
+        "enabled": true,
+        "tone": "bell",
+        "rampSeconds": 20
+      },
+      {
+        "id": "a2",
+        "time": "13:30",
+        "label": "Stand up",
+        "enabled": false,
+        "tone": "classic",
+        "rampSeconds": 0
+      }
+    ],
+    "pomodoro": {
+      "focusMinutes": 30,
+      "breakMinutes": 10
+    },
+    "config": {
+      "ntpServer": "pool.ntp.org",
+      "timezoneOffsetMinutes": 330,
+      "autoReconnect": true,
+      "watchdogTimeoutSeconds": 30,
+      "autoDimEnabled": true,
+      "nightDimStart": "23:00",
+      "nightDimEnd": "07:00",
+      "idleDimSeconds": 60,
+      "dayBrightnessPct": 90,
+      "nightBrightnessPct": 15,
+      "defaultTone": "bell",
+      "volumeRampEnabled": true,
+      "rampSeconds": 20,
+      "maxVolumePct": 70
+    }
+  }
+}

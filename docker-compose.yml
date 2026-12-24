@@ -1,0 +1,50 @@
+# Nova Hub with Docker Compose. UNTESTED: written without Docker on hand (README, "Moving to a real host").
+#
+#   Just the app (you bring your own HTTPS proxy or PaaS):   docker compose up -d
+#   App + automatic HTTPS with Caddy (small VPS):            docker compose --profile https up -d
+#
+# Settings come from the ".env" file next to this one (copy .env.example). Never commit .env.
+
+services:
+  nova-hub:
+    build: .
+    image: nova-hub:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Fixed inside the container: the named volume below is mounted here.
+      DATA_DIR: /data
+      PORT: "3000"
+      NODE_ENV: production
+      # One reverse proxy (Caddy) sits in front. Put TRUST_PROXY=0 in .env if you expose port 3000 yourself instead.
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+    volumes:
+      - nova-data:/data
+    # Only this computer can reach port 3000 directly; the public way in is Caddy below.
+    ports:
+      - "127.0.0.1:3000:3000"
+    stop_grace_period: 15s
+    init: true
+
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["https"]
+    restart: unless-stopped
+    depends_on:
+      - nova-hub
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    # Gets and renews a free Let's Encrypt certificate for $DOMAIN on its own, then forwards to the app.
+    # (Without DOMAIN in .env it serves "localhost" with a local test certificate.)
+    command: caddy reverse-proxy --from ${DOMAIN:-localhost} --to nova-hub:3000
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  nova-data:
+  caddy-data:
+  caddy-config:
