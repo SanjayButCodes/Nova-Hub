@@ -12,7 +12,7 @@ import {
   sanitizeLcdInput,
   type LcdMessage,
 } from '../utils/lcdMessage';
-import { LcdDisplay, loadLcdBacklight } from './LcdDisplay';
+import { LcdDisplay } from './LcdDisplay';
 
 interface NovaLcdMessageCardProps {
   onSend: (message: LcdMessage) => void;
@@ -20,8 +20,23 @@ interface NovaLcdMessageCardProps {
   online: boolean;
 }
 
-const FIELD =
-  'mt-1 min-h-[44px] w-full rounded-xl border border-white/85 bg-white/85 px-3 font-mono text-sm text-slate-900 placeholder:text-slate-500 focus:border-blue-600 focus:outline-none';
+const FIELD = 'nova-input mt-1 font-mono';
+
+function Tick({ className = 'h-4 w-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className={className}>
+      <path
+        d="M4.5 10.5l3.5 3.5 7.5-8"
+        pathLength="1"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="nova-tick"
+      />
+    </svg>
+  );
+}
 
 export default function NovaLcdMessageCard({ onSend, online }: NovaLcdMessageCardProps) {
   const id = useId();
@@ -29,13 +44,19 @@ export default function NovaLcdMessageCard({ onSend, online }: NovaLcdMessageCar
   const [bottom, setBottom] = useState('');
   const [seconds, setSeconds] = useState<number>(LCD_MESSAGE_DEFAULT_SECONDS);
   const [sentNote, setSentNote] = useState<string | null>(null);
-  const [backlight] = useState(loadLcdBacklight);
+  const [justSent, setJustSent] = useState(false);
 
   useEffect(() => {
     if (!sentNote) return;
     const timer = window.setTimeout(() => setSentNote(null), 4000);
     return () => window.clearTimeout(timer);
   }, [sentNote]);
+
+  useEffect(() => {
+    if (!justSent) return;
+    const timer = window.setTimeout(() => setJustSent(false), 1600);
+    return () => window.clearTimeout(timer);
+  }, [justSent]);
 
   const rows = useMemo(() => lcdMessageRows(top, bottom), [top, bottom]);
   const empty = isLcdMessageEmpty(top, bottom);
@@ -50,6 +71,7 @@ export default function NovaLcdMessageCard({ onSend, online }: NovaLcdMessageCar
     if (empty) return;
     const message = buildLcdMessage(top, bottom, seconds);
     onSend(message);
+    setJustSent(true);
     setSentNote(
       online
         ? `Sent. The Nova shows it for ${formatLcdDuration(message.seconds)}.`
@@ -80,7 +102,6 @@ export default function NovaLcdMessageCard({ onSend, online }: NovaLcdMessageCar
           top={rows.top}
           bottom={rows.bottom}
           glyphs={rows.frame.glyph}
-          backlight={backlight}
           label={`How the Nova will show it: ${rows.top.trim() || 'empty'}, ${rows.bottom.trim() || 'empty'}`}
           className="mx-auto max-w-sm"
         />
@@ -118,8 +139,8 @@ export default function NovaLcdMessageCard({ onSend, online }: NovaLcdMessageCar
           </div>
         ))}
 
-        <div className="flex flex-wrap items-end gap-3">
-          <div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(10rem,14rem)_minmax(0,1fr)] sm:items-end">
+          <div className="min-w-0">
             <label htmlFor={`${id}-seconds`} className="block text-[11px] font-medium text-slate-600">
               Show for
             </label>
@@ -127,7 +148,7 @@ export default function NovaLcdMessageCard({ onSend, online }: NovaLcdMessageCar
               id={`${id}-seconds`}
               value={seconds}
               onChange={(e) => setSeconds(Number(e.target.value))}
-              className="mt-1 min-h-[44px] rounded-xl border border-white/85 bg-white/85 px-3 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+              className="nova-select mt-1"
             >
               {LCD_MESSAGE_SECONDS.map((s) => (
                 <option key={s} value={s}>
@@ -140,10 +161,21 @@ export default function NovaLcdMessageCard({ onSend, online }: NovaLcdMessageCar
           <button
             type="submit"
             disabled={empty}
-            className="inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition-all hover:bg-blue-800 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+            className={`inline-flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-semibold text-white transition-[background-color,opacity,scale] duration-200 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 ${
+              justSent ? 'bg-emerald-700 hover:bg-emerald-800' : 'bg-blue-700 hover:bg-blue-800'
+            }`}
           >
-            <Send className="h-4 w-4 shrink-0" aria-hidden="true" />
-            Send to Nova
+            {justSent ? (
+              <>
+                <Tick className="h-4 w-4 shrink-0" />
+                <span>{online ? 'Sent' : 'Queued'}</span>
+              </>
+            ) : (
+              <>
+                <Send className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="truncate">Send to Nova</span>
+              </>
+            )}
           </button>
         </div>
       </form>
@@ -155,7 +187,14 @@ export default function NovaLcdMessageCard({ onSend, online }: NovaLcdMessageCar
       )}
 
       <p role="status" className="min-h-[1rem] text-xs font-medium text-emerald-800">
-        {sentNote}
+        {sentNote && (
+          <span key={sentNote} className="nova-pop-in flex items-start gap-1.5">
+            <span className="mt-px inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-100">
+              <Tick className="h-3 w-3" />
+            </span>
+            <span className="min-w-0">{sentNote}</span>
+          </span>
+        )}
       </p>
 
       <div role="group" aria-label="Quick messages" className="flex flex-wrap gap-2 border-t border-slate-200/60 pt-3">

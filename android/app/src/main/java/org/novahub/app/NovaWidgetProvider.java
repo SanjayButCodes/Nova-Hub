@@ -1,41 +1,15 @@
 package org.novahub.app;
 
-import android.app.PendingIntent;
-import android.appwidget.AppWidgetManager;
-import android.appwidget.AppWidgetProvider;
-import android.content.ComponentName;
 import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
-import android.graphics.Color;
-import android.util.TypedValue;
+import android.os.Bundle;
 import android.widget.RemoteViews;
 
-public class NovaWidgetProvider extends AppWidgetProvider {
-
-    private static final int NAVY = Color.parseColor("#0F172A");
-    private static final int MUTED = Color.parseColor("#64748B");
+/** Next alarm and next meeting. */
+public class NovaWidgetProvider extends NovaBaseWidgetProvider {
 
     @Override
-    public void onUpdate(Context context, AppWidgetManager manager, int[] appWidgetIds) {
-        for (int id : appWidgetIds) {
-            manager.updateAppWidget(id, buildViews(context));
-        }
-    }
-
-    /** Redraws every placed instance from the stored snapshot. */
-    static void refreshAll(Context context) {
-        AppWidgetManager manager = AppWidgetManager.getInstance(context);
-        int[] ids = manager.getAppWidgetIds(new ComponentName(context, NovaWidgetProvider.class));
-        if (ids.length == 0) return;
-        RemoteViews views = buildViews(context);
-        for (int id : ids) {
-            manager.updateAppWidget(id, views);
-        }
-    }
-
-    private static RemoteViews buildViews(Context context) {
-        SharedPreferences prefs = context.getSharedPreferences(NovaWidgetPlugin.PREFS, Context.MODE_PRIVATE);
+    RemoteViews buildViews(Context context, SharedPreferences prefs, Bundle options) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.nova_widget);
 
         String alarmTime = prefs.getString("alarmTime", null);
@@ -56,20 +30,7 @@ public class NovaWidgetProvider extends AppWidgetProvider {
             views.setTextViewText(R.id.widget_event_title, orEmpty(prefs.getString("eventTitle", null)));
         }
 
-        Intent launch = new Intent(context, MainActivity.class);
-        launch.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent pending = PendingIntent.getActivity(context, 0, launch, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        views.setOnClickPendingIntent(R.id.widget_root, pending);
+        views.setOnClickPendingIntent(R.id.widget_root, openTab(context, "overview", 1));
         return views;
-    }
-
-    private static void setText(RemoteViews views, int id, String text, float sp, int color) {
-        views.setTextViewText(id, text);
-        views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, sp);
-        views.setTextColor(id, color);
-    }
-
-    private static String orEmpty(String s) {
-        return s == null ? "" : s;
     }
 }

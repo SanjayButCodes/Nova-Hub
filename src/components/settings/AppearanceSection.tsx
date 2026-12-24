@@ -21,7 +21,7 @@ export function AppearanceSection({
     <div className="flex flex-col gap-3">
       <Panel className="flex flex-col gap-3">
         <p className="text-sm font-medium text-slate-900">Theme</p>
-        <div role="radiogroup" aria-label="Theme" className="grid grid-cols-3 gap-1.5 rounded-2xl bg-slate-200/60 p-1">
+        <div role="radiogroup" aria-label="Theme" className="grid grid-cols-3 gap-1.5 rounded-2xl bg-slate-200 p-1">
           {(Object.keys(THEME_LABELS) as ThemePref[]).map((pref) => {
             const Icon = THEME_ICONS[pref];
             const selected = themePref === pref;
@@ -33,7 +33,7 @@ export function AppearanceSection({
                 aria-checked={selected}
                 onClick={() => onThemePref(pref)}
                 className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${
-                  selected ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-700 hover:bg-white/50'
+                  selected ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-700 hover:bg-slate-100'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" aria-hidden="true" />

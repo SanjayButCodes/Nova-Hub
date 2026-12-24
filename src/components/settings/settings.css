@@ -1,0 +1,296 @@
+/* Settings surface: solid colours come from Tailwind classes (so the dark theme remap applies); this file is motion and layout. */
+
+.ns-root {
+  --ns-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ns-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  overscroll-behavior: contain;
+}
+
+/* A plain dim scrim, no blur. */
+.ns-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgb(15 23 42 / 0.5);
+  opacity: 0;
+  transition: opacity 240ms var(--ns-ease);
+}
+
+.ns-root[data-state='open'] .ns-scrim {
+  opacity: 1;
+}
+
+.ns-root[data-state='closed'] {
+  pointer-events: none;
+}
+
+/* Panel: fades and rises on phones, fades and scales from the centre on wide screens. */
+.ns-panel {
+  opacity: 0;
+  transform: translate3d(0, 28px, 0);
+  transition:
+    transform 200ms var(--ns-ease-in),
+    opacity 160ms linear;
+}
+
+.ns-root[data-wide='true'] .ns-panel {
+  transform: scale(0.96) translate3d(0, 8px, 0);
+}
+
+.ns-root[data-state='open'] .ns-panel {
+  opacity: 1;
+  transform: none;
+  transition:
+    transform 300ms var(--ns-ease),
+    opacity 220ms linear;
+}
+
+/* Phones: the list and a section are two pages; a section pushes in from the right. */
+.ns-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.ns-list {
+  transition:
+    transform 320ms var(--ns-ease),
+    opacity 320ms var(--ns-ease);
+}
+
+.ns-list[data-covered='true'] {
+  transform: translate3d(-24%, 0, 0);
+  opacity: 0.4;
+}
+
+.ns-detail {
+  transform: translate3d(100%, 0, 0);
+  visibility: hidden;
+  box-shadow: -10px 0 28px rgb(15 23 42 / 0.14);
+  transition:
+    transform 260ms var(--ns-ease-in),
+    visibility 0s linear 260ms;
+}
+
+.ns-detail[data-active='true'] {
+  transform: none;
+  visibility: visible;
+  transition:
+    transform 320ms var(--ns-ease),
+    visibility 0s;
+}
+
+.ns-header {
+  padding-left: max(0.5rem, env(safe-area-inset-left));
+  padding-right: max(0.5rem, env(safe-area-inset-right));
+}
+
+/* Content stays clear of the gesture bar and the notch in landscape. */
+.ns-pad {
+  padding-left: max(0.75rem, env(safe-area-inset-left));
+  padding-right: max(0.75rem, env(safe-area-inset-right));
+  padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+}
+
+.ns-scroll {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Long addresses, tokens and notes wrap instead of widening the page. */
+.ns-body {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Press feedback. */
+.ns-row {
+  transition:
+    background-color 150ms ease,
+    scale 150ms var(--ns-ease);
+}
+
+.ns-row:active {
+  background-color: var(--color-slate-100, #f1f5f9);
+  scale: 0.985;
+}
+
+@media (hover: hover) {
+  .ns-row:hover {
+    background-color: var(--color-slate-50, #f8fafc);
+  }
+}
+
+.ns-tab {
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    scale 150ms var(--ns-ease);
+}
+
+/* A section's content arrives with a short rise and fade. */
+@keyframes ns-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ns-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.ns-enter {
+  animation: ns-enter 260ms var(--ns-ease) both;
+}
+
+.ns-fade {
+  animation: ns-fade 200ms linear both;
+}
+
+/* Confirmations and notes that replace a button. */
+@keyframes ns-pop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.ns-pop {
+  animation: ns-pop 220ms var(--ns-ease) both;
+}
+
+/* Expanding block: the row height animates between 0fr and 1fr. */
+.ns-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 280ms var(--ns-ease),
+    opacity 200ms linear,
+    visibility 0s linear 280ms;
+}
+
+.ns-collapse[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-rows 280ms var(--ns-ease),
+    opacity 240ms linear 40ms,
+    visibility 0s;
+}
+
+.ns-collapse > .ns-collapse-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Form controls look the same everywhere in Settings and are easy to hit. */
+.nova-settings select {
+  min-height: 44px;
+  width: 100%;
+  min-width: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid var(--color-slate-300, #cbd5e1);
+  border-radius: 0.75rem;
+  background-color: var(--color-slate-50, #f8fafc);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  padding: 0 2.25rem 0 0.75rem;
+  color: var(--color-slate-900, #0f172a);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  text-overflow: ellipsis;
+}
+
+.nova-settings input:not([type='checkbox']):not([type='radio']):not([type='file']),
+.nova-settings textarea {
+  border-radius: 0.75rem;
+}
+
+.nova-settings input:not([type='checkbox']):not([type='radio']):not([type='file']) {
+  min-height: 44px;
+}
+
+.nova-settings label {
+  overflow-wrap: anywhere;
+}
+
+/* Reduced motion: nothing travels, panels only fade quickly. */
+@media (prefers-reduced-motion: reduce) {
+  .ns-root .ns-panel,
+  .ns-root .ns-list,
+  .ns-root .ns-detail,
+  .ns-root .ns-scrim {
+    transform: none !important;
+    transition: opacity 120ms linear !important;
+  }
+
+  .ns-root .ns-detail {
+    transition: opacity 120ms linear, visibility 0s linear 120ms !important;
+  }
+
+  .ns-root .ns-detail[data-active='true'] {
+    transition: opacity 120ms linear, visibility 0s !important;
+  }
+
+  .ns-root .ns-detail:not([data-active='true']) {
+    opacity: 0;
+  }
+
+  .ns-root .ns-list[data-covered='true'] {
+    opacity: 0;
+  }
+
+  .ns-root .ns-enter,
+  .ns-root .ns-pop,
+  .ns-root .ns-fade {
+    animation: ns-fade 120ms linear both !important;
+  }
+
+  .ns-root .ns-collapse {
+    transition: opacity 120ms linear, visibility 0s linear 120ms !important;
+  }
+
+  .ns-root .ns-collapse[data-open='true'] {
+    transition: opacity 120ms linear, visibility 0s !important;
+  }
+
+  .ns-root .ns-collapse:not([data-open='true']) {
+    grid-template-rows: 0fr;
+  }
+
+  .ns-root .ns-row:active,
+  .ns-root .ns-tab:active {
+    scale: 1;
+  }
+}
+
+/* The "Plane animations" switch turns all motion off. */
+html.nova-motion-off .ns-root,
+html.nova-motion-off .ns-root * {
+  transition-duration: 0.001ms !important;
+  transition-delay: 0ms !important;
+  animation-duration: 0.001ms !important;
+  animation-delay: 0ms !important;
+}

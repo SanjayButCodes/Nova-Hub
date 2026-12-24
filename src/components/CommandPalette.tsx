@@ -11,8 +11,11 @@ import {
   UploadCloud,
   AlarmClock,
   RefreshCw,
+  X,
 } from 'lucide-react';
 import { buildPaletteItems, type PaletteAction, type PaletteContext, type PaletteItem } from '../utils/quickAdd';
+import { restoreFocus } from '../utils/focusModality';
+import { NOVA_BACK_EVENT } from '../utils/settingsNav';
 
 interface CommandPaletteProps {
   open: boolean;
@@ -46,6 +49,7 @@ function iconFor(item: PaletteItem) {
 }
 
 const EXAMPLES = ['task buy milk', 'alarm 6:30am gym', 'habit stretch', 'focus'];
+const PALETTE_EXIT_MS = 160;
 
 export function CommandPalette({ open, initialQuery = '', context, onClose, onRun }: CommandPaletteProps) {
   const [query, setQuery] = useState(initialQuery);
@@ -56,6 +60,17 @@ export function CommandPalette({ open, initialQuery = '', context, onClose, onRu
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   const baseId = useId();
+
+  // Stays mounted for the exit animation after `open` turns false.
+  const [mounted, setMounted] = useState(open);
+  useEffect(() => {
+    if (open) {
+      setMounted(true);
+      return;
+    }
+    const timer = window.setTimeout(() => setMounted(false), PALETTE_EXIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [open]);
 
   const items = useMemo(() => buildPaletteItems(query, context), [query, context]);
 
@@ -72,9 +87,30 @@ export function CommandPalette({ open, initialQuery = '', context, onClose, onRu
     });
     return () => {
       window.cancelAnimationFrame(raf);
-      previous?.focus?.();
+      restoreFocus(previous);
     };
   }, [open, initialQuery]);
+
+  // Esc and the phone's Back button (a cancelable `nova:back` event) close the palette first.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      closeRef.current();
+    };
+    const onBack = (e: Event) => {
+      if (e.defaultPrevented) return;
+      e.preventDefault();
+      closeRef.current();
+    };
+    document.addEventListener('keydown', onKey);
+    window.addEventListener(NOVA_BACK_EVENT, onBack, true);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener(NOVA_BACK_EVENT, onBack, true);
+    };
+  }, [open]);
 
   useEffect(() => {
     setActive((prev) => Math.min(prev, Math.max(0, items.length - 1)));
@@ -84,8 +120,8 @@ export function CommandPalette({ open, initialQuery = '', context, onClose, onRu
     listRef.current?.children[active]?.scrollIntoView({ block: 'nearest' });
   }, [active]);
 
-  if (!open) return null;
-
+  if (!open && !mounted) return null;
+  const closing = !open;
   const run = (item: PaletteItem | undefined) => {
     if (!item) return;
     if (item.disabledReason) {
@@ -101,10 +137,7 @@ export function CommandPalette({ open, initialQuery = '', context, onClose, onRu
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      closeRef.current();
-    } else if (e.key === 'ArrowDown') {
+    if (e.key === 'ArrowDown') {
       e.preventDefault();
       setActive((i) => (items.length === 0 ? 0 : (i + 1) % items.length));
     } else if (e.key === 'ArrowUp') {
@@ -124,7 +157,9 @@ export function CommandPalette({ open, initialQuery = '', context, onClose, onRu
 
   return (
     <div
-      className="fixed inset-0 z-[55] flex items-start justify-center bg-slate-900/35 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-xs sm:pt-[12vh]"
+      className={`fixed inset-x-0 top-0 z-[55] flex h-dvh items-start justify-center bg-slate-900/35 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pt-[12vh] ${
+        closing ? 'pointer-events-none animate-fade-out' : 'animate-fade-in'
+      }`}
       role="presentation"
       onMouseDown={onClose}
     >
@@ -134,7 +169,9 @@ export function CommandPalette({ open, initialQuery = '', context, onClose, onRu
         aria-label="Quick add and commands"
         onKeyDown={onKeyDown}
         onMouseDown={(e) => e.stopPropagation()}
-        className="liquid-popover animate-origin-menu origin-top flex max-h-[min(34rem,calc(100dvh-1.5rem))] w-full max-w-xl flex-col overflow-hidden rounded-3xl"
+        className={`liquid-popover origin-top flex max-h-[min(34rem,calc(100dvh-1.5rem))] w-full max-w-xl flex-col overflow-hidden rounded-3xl ${
+          closing ? 'animate-origin-menu-out' : 'animate-origin-menu'
+        }`}
       >
         <div className="flex items-center gap-3 border-b border-slate-200/60 px-4">
           <Search className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
@@ -151,7 +188,7 @@ export function CommandPalette({ open, initialQuery = '', context, onClose, onRu
             aria-controls={`${baseId}-list`}
             aria-activedescendant={items[active] ? `${baseId}-${items[active].id}-${active}` : undefined}
             aria-label="Type a task, alarm, habit or command"
-            placeholder="Add a task, alarm or habit, or jump somewhere"
+            placeholder="Search or type a command"
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
@@ -161,6 +198,14 @@ export function CommandPalette({ open, initialQuery = '', context, onClose, onRu
           <kbd className="hidden shrink-0 rounded-md border border-slate-200 px-1.5 py-0.5 font-mono text-[10px] text-slate-500 sm:inline">
             Esc
           </kbd>
+          <button
+            type="button"
+            onClick={() => closeRef.current()}
+            aria-label="Close"
+            className="-mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-600 hover:bg-white/70 hover:text-slate-900 focus-visible:outline-offset-[-2px] sm:hidden"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
         </div>
 
         <ul
@@ -168,7 +213,7 @@ export function CommandPalette({ open, initialQuery = '', context, onClose, onRu
           id={`${baseId}-list`}
           role="listbox"
           aria-label="Suggestions"
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 [-webkit-overflow-scrolling:touch]"
         >
           {items.map((item, index) => {
             const Icon = iconFor(item);
@@ -190,10 +235,10 @@ export function CommandPalette({ open, initialQuery = '', context, onClose, onRu
                   onMouseMove={() => setActive(index)}
                   onClick={() => run(item)}
                   className={`flex min-h-[48px] cursor-pointer items-center gap-3 rounded-2xl px-3 py-2 text-sm ${
-                    isActive ? 'bg-white/80 shadow-xs' : ''
+                    isActive ? 'bg-slate-100' : ''
                   } ${item.disabledReason ? 'opacity-60' : ''}`}
                 >
-                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/80 text-slate-700">
+                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
                     <Icon className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -244,7 +289,7 @@ export function CommandPalette({ open, initialQuery = '', context, onClose, onRu
                 setActive(0);
                 inputRef.current?.focus();
               }}
-              className="rounded-lg bg-white/70 px-2 py-1 font-mono text-[11px] text-slate-700 hover:bg-white"
+              className="rounded-lg bg-slate-100 px-2 py-1 font-mono text-[11px] text-slate-700 hover:bg-slate-200"
             >
               {example}
             </button>

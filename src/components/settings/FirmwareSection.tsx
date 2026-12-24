@@ -259,7 +259,7 @@ export function FirmwareSection({ novaStatus, onRequestUpdate }: FirmwareSection
         )}
 
         {showProgress && (
-          <div aria-live="polite" className="flex flex-col gap-3 rounded-xl bg-white/60 p-3.5">
+          <div aria-live="polite" className="flex flex-col gap-3 ns-pop rounded-xl border border-slate-200 bg-slate-50 p-3.5">
             <ol className="flex flex-col gap-2">
               {steps.map((step) => (
                 <li
@@ -275,7 +275,7 @@ export function FirmwareSection({ novaStatus, onRequestUpdate }: FirmwareSection
                           ? 'bg-blue-100 text-blue-800'
                           : step.state === 'failed'
                             ? 'bg-red-100 text-red-800'
-                            : 'bg-slate-200/70 text-slate-600'
+                            : 'bg-slate-200 text-slate-600'
                     }`}
                   >
                     {step.state === 'done' ? (
@@ -336,7 +336,7 @@ export function FirmwareSection({ novaStatus, onRequestUpdate }: FirmwareSection
           onDragLeave={() => setDragOver(false)}
           onDrop={onDrop}
           className={`flex min-h-[112px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed px-4 py-5 text-center transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-700 ${
-            dragOver ? 'border-blue-600 bg-blue-50/80' : 'border-slate-300 bg-white/50 hover:bg-white/80'
+            dragOver ? 'border-blue-600 bg-blue-50' : 'border-slate-300 bg-slate-50 hover:bg-slate-100'
           }`}
         >
           <FileUp className="h-5 w-5 text-slate-700" aria-hidden="true" />
@@ -431,7 +431,7 @@ export function FirmwareSection({ novaStatus, onRequestUpdate }: FirmwareSection
       {info?.available && (
         <div className="flex flex-col gap-2">
           {confirmDelete ? (
-            <div role="alertdialog" aria-label="Delete firmware image" className="flex flex-col gap-3 rounded-2xl bg-red-50/90 p-4">
+            <div role="alertdialog" aria-label="Delete firmware image" className="ns-pop flex flex-col gap-3 rounded-2xl border border-red-200 bg-red-50 p-4">
               <p className="text-xs font-medium text-red-900">
                 Delete the stored image? The Nova keeps running its current version. You can upload the file again later.
               </p>
@@ -532,7 +532,9 @@ function ConfirmUpdateDialog({
     <div
       className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/35 p-4"
       role="presentation"
-      onMouseDown={onCancel}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onCancel();
+      }}
     >
       <div
         role="alertdialog"
@@ -540,8 +542,7 @@ function ConfirmUpdateDialog({
         aria-labelledby="fw-confirm-title"
         aria-describedby="fw-confirm-body"
         onKeyDown={onKeyDown}
-        onMouseDown={(e) => e.stopPropagation()}
-        className="liquid-popover w-full max-w-sm rounded-3xl p-5"
+        className="ns-pop w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl"
       >
         <h3 id="fw-confirm-title" className="text-base font-semibold text-slate-900">
           {reinstall ? 'Reinstall' : 'Update'} your Nova{version ? ` ${reinstall ? 'with' : 'to'} ${version}` : ''}?

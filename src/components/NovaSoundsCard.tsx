@@ -1,6 +1,7 @@
-import { useEffect, useId, useState, type ChangeEvent } from 'react';
+import { useEffect, useId, useState, type CSSProperties } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
 import type { Esp32HardwareConfig } from '../types/hub';
+import { Switch } from './Switch';
 
 export type SoundSettings = Pick<
   Esp32HardwareConfig,
@@ -30,35 +31,54 @@ const ROWS: { key: SwitchKey; title: string; hint: string }[] = [
   { key: 'soundTimer', title: 'Timer chime', hint: 'The chime when a focus or break ends.' },
 ];
 
-function Switch({
-  checked,
+function SliderRow({
   label,
+  valueText,
+  min,
+  max,
+  step,
+  value,
   disabled,
   onChange,
+  onCommit,
 }: {
-  checked: boolean;
   label: string;
-  disabled?: boolean;
-  onChange: (next: boolean, el: HTMLElement) => void;
+  valueText: string;
+  min: number;
+  max: number;
+  step: number;
+  value: number;
+  disabled: boolean;
+  onChange: (next: number) => void;
+  onCommit: () => void;
 }) {
+  const labelId = useId();
+  const pct = max > min ? ((value - min) / (max - min)) * 100 : 0;
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      disabled={disabled}
-      onClick={(e) => onChange(!checked, e.currentTarget)}
-      className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:opacity-50 ${
-        checked ? 'bg-blue-700' : 'bg-slate-300'
-      }`}
-    >
-      <span
-        className={`inline-block h-6 w-6 transform rounded-full bg-white shadow-xs transition-transform duration-200 ${
-          checked ? 'translate-x-5' : 'translate-x-0'
-        }`}
+    <div className={`transition-opacity duration-300 ${disabled ? 'opacity-60' : ''}`}>
+      <div className="flex items-baseline justify-between gap-3">
+        <span id={labelId} className="min-w-0 text-sm font-medium text-slate-900">
+          {label}
+        </span>
+        <span className="shrink-0 text-xs font-semibold tabular-nums text-slate-700">{valueText}</span>
+      </div>
+      <input
+        type="range"
+        aria-labelledby={labelId}
+        aria-valuetext={valueText}
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        disabled={disabled}
+        className="nova-range"
+        style={{ '--nova-range-pct': `${pct}%` } as CSSProperties}
+        onChange={(e) => onChange(Number(e.target.value))}
+        onPointerUp={onCommit}
+        onKeyUp={onCommit}
+        onBlur={onCommit}
       />
-    </button>
+    </div>
   );
 }
 
@@ -100,14 +120,8 @@ export default function NovaSoundsCard({ config, onSave }: NovaSoundsCardProps) 
     const saved = pickSounds(config);
     if ((Object.keys(saved) as (keyof SoundSettings)[]).some((k) => saved[k] !== draft[k])) commit(draft);
   };
-  const slider = (key: 'soundVolumePct' | 'focusVolumePct' | 'reminderLeadMinutes') => ({
-    value: draft[key],
-    onChange: (e: ChangeEvent<HTMLInputElement>) =>
-      setDraft((prev) => ({ ...prev, [key]: Number(e.target.value) })),
-    onPointerUp: saveIfChanged,
-    onKeyUp: saveIfChanged,
-    onBlur: saveIfChanged,
-  });
+  const setValue = (key: 'soundVolumePct' | 'focusVolumePct' | 'reminderLeadMinutes') => (next: number) =>
+    setDraft((prev) => ({ ...prev, [key]: next }));
 
   return (
     <section
@@ -145,7 +159,7 @@ export default function NovaSoundsCard({ config, onSave }: NovaSoundsCardProps) 
         {ROWS.map((row) => (
           <li
             key={row.key}
-            className={`flex items-center justify-between gap-3 py-2.5 transition-opacity ${muted ? 'opacity-60' : ''}`}
+            className={`flex min-h-[56px] items-center justify-between gap-3 py-2.5 transition-opacity duration-300 ${muted ? 'opacity-60' : ''}`}
           >
             <div className="min-w-0">
               <p className="text-sm font-medium text-slate-900">{row.title}</p>
@@ -160,35 +174,40 @@ export default function NovaSoundsCard({ config, onSave }: NovaSoundsCardProps) 
         ))}
       </ul>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <label className="flex flex-col gap-1">
-          <span className="text-[11px] text-slate-600">Cue volume: {draft.soundVolumePct}%</span>
-          <input type="range" min={10} max={100} step={5} disabled={muted} className="accent-blue-700" {...slider('soundVolumePct')} />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-[11px] text-slate-600">Focus volume: {draft.focusVolumePct}%</span>
-          <input
-            type="range"
-            min={5}
-            max={100}
-            step={5}
-            disabled={muted || !draft.soundFocus}
-            className="accent-blue-700"
-            {...slider('focusVolumePct')}
-          />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-[11px] text-slate-600">Remind me {draft.reminderLeadMinutes} min before</span>
-          <input
-            type="range"
-            min={1}
-            max={30}
-            step={1}
-            disabled={muted || !draft.soundReminders}
-            className="accent-blue-700"
-            {...slider('reminderLeadMinutes')}
-          />
-        </label>
+      <div className="flex flex-col gap-4 border-t border-slate-200/60 pt-3.5">
+        <SliderRow
+          label="Cue volume"
+          valueText={`${draft.soundVolumePct}%`}
+          min={10}
+          max={100}
+          step={5}
+          value={draft.soundVolumePct}
+          disabled={muted}
+          onChange={setValue('soundVolumePct')}
+          onCommit={saveIfChanged}
+        />
+        <SliderRow
+          label="Focus volume"
+          valueText={`${draft.focusVolumePct}%`}
+          min={5}
+          max={100}
+          step={5}
+          value={draft.focusVolumePct}
+          disabled={muted || !draft.soundFocus}
+          onChange={setValue('focusVolumePct')}
+          onCommit={saveIfChanged}
+        />
+        <SliderRow
+          label="Remind me before meetings"
+          valueText={`${draft.reminderLeadMinutes} min`}
+          min={1}
+          max={30}
+          step={1}
+          value={draft.reminderLeadMinutes}
+          disabled={muted || !draft.soundReminders}
+          onChange={setValue('reminderLeadMinutes')}
+          onCommit={saveIfChanged}
+        />
       </div>
     </section>
   );

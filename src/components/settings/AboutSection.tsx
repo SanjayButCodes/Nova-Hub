@@ -65,7 +65,7 @@ export function AboutSection({ isDemo, aiEnabled, novaStatus, onGoToSection }: A
   return (
     <div className="flex flex-col gap-3">
       <Panel className="flex items-center gap-3.5">
-        <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/80">
+        <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-slate-100">
           <NovaLogo className="h-6 w-auto text-slate-900" />
         </span>
         <div className="min-w-0">

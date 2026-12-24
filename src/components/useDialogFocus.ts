@@ -1,4 +1,5 @@
 import { useEffect, useRef, type RefObject } from 'react';
+import { restoreFocus } from '../utils/focusModality';
 
 const FOCUSABLE =
   'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
@@ -42,7 +43,7 @@ export function useDialogFocus(open: boolean, ref: RefObject<HTMLElement | null>
       document.removeEventListener('keydown', onKeyDown);
       document.body.style.overflow = prevOverflow;
       window.scrollTo({ top: scrollY });
-      previous?.focus?.();
+      restoreFocus(previous);
     };
   }, [open, ref]);
 }

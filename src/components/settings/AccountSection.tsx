@@ -46,7 +46,7 @@ export function AccountSection({
         </Row>
       </Panel>
       {confirmSignOut ? (
-        <div role="alertdialog" aria-label="Confirm sign out" className="flex flex-col gap-3 rounded-2xl bg-red-50/90 p-4">
+        <div role="alertdialog" aria-label="Confirm sign out" className="ns-pop flex flex-col gap-3 rounded-2xl border border-red-200 bg-red-50 p-4">
           <p className="text-xs font-medium text-red-900">
             Sign out of Nova Hub on this device? Your Nova keeps its saved alarms and keeps working.
           </p>

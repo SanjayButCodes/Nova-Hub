@@ -5,6 +5,7 @@ import type {
   GoogleTaskList,
   PendingTaskMutation,
 } from '../types/hub';
+import { AnchoredPopover } from './AnchoredPopover';
 import { EmptyState } from './EmptyState';
 
 interface GoogleTasksCardProps {
@@ -44,9 +45,11 @@ export function GoogleTasksCard({
   useEffect(() => {
     if (!listMenuOpen) return;
     const handleOutside = (e: MouseEvent) => {
+      const target = e.target as Element;
       if (
         listMenuRef.current &&
-        !listMenuRef.current.contains(e.target as Node)
+        !listMenuRef.current.contains(target) &&
+        !target.closest?.('[data-popover-portal]')
       ) {
         setListMenuOpen(false);
       }
@@ -125,10 +128,11 @@ export function GoogleTasksCard({
               </button>
 
               {listMenuOpen && (
+                <AnchoredPopover anchorRef={listMenuRef} width={208} align="right">
                 <div
                   role="menu"
                   aria-label="Select Google Task list"
-                  className="liquid-popover animate-origin-menu origin-top-right absolute right-0 top-[44px] z-20 w-52 rounded-2xl p-1.5"
+                  className="liquid-popover animate-origin-menu origin-top-right w-full rounded-2xl p-1.5"
                 >
                   {taskLists.map((list) => {
                     const active = list.id === selectedList.id;
@@ -145,7 +149,7 @@ export function GoogleTasksCard({
                         className={`flex min-h-[42px] w-full items-center justify-between gap-2 rounded-xl px-3 text-xs font-medium transition-colors ${
                           active
                             ? 'bg-blue-600/10 text-blue-800 font-semibold'
-                            : 'text-slate-700 hover:bg-white/80'
+                            : 'text-slate-700 hover:bg-slate-100'
                         }`}
                       >
                         <span className="truncate">{list.title}</span>
@@ -154,6 +158,7 @@ export function GoogleTasksCard({
                     );
                   })}
                 </div>
+                </AnchoredPopover>
               )}
             </div>
           )}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CheckSquare, Sun, Timer, Wifi } from 'lucide-react';
 import type { NovaTab } from '../types/hub';
 import { NovaLogo } from './NovaLogo';
@@ -31,6 +31,7 @@ export function BottomLiquidDock({
 }: BottomLiquidDockProps) {
   const [squashKey, setSquashKey] = useState(0);
   const [novaPressedKey, setNovaPressedKey] = useState(0);
+  const hasMountedRef = useRef(false);
 
   // The phone has no separate Schedule tab: the schedule sits on Today.
   const dockTab: NovaTab = activeTab === 'schedule' ? 'overview' : activeTab;
@@ -41,11 +42,16 @@ export function BottomLiquidDock({
   );
 
   useEffect(() => {
+    // The pill only squashes when the tab changes, not on the first render.
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true;
+      return;
+    }
     setSquashKey((prev) => prev + 1);
   }, [dockTab]);
 
   return (
-    <div className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-0 right-0 z-40 pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] sm:px-6 pointer-events-none md:hidden">
+    <div data-bottom-dock className="keyboard-hide fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-0 right-0 z-40 pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] sm:px-6 pointer-events-none md:hidden">
       <div className="mx-auto flex max-w-lg items-center justify-center pointer-events-auto">
         <nav
           aria-label="Primary navigation"
@@ -79,7 +85,7 @@ export function BottomLiquidDock({
                   }}
                   aria-current={isActive ? 'page' : undefined}
                   aria-label={tab.label}
-                  className={`relative z-10 flex min-h-[46px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1 text-[10px] sm:text-[11px] font-medium transition-transform duration-150 active:scale-x-105 active:scale-y-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${
+                  className={`relative z-10 flex min-h-[46px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1 text-[10px] sm:text-[11px] font-medium press [--press-scale:0.94] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-700 ${
                     isActive
                       ? 'text-blue-700 font-semibold'
                       : 'text-slate-600 hover:text-slate-900'

@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import './index.css';
+import './styles/controls.css';
 import { bootstrapNative } from './native/bootstrap.ts';
 import { isNativeApp } from './services/api.ts';
 import { applyTheme, loadThemePref, resolveTheme } from './utils/theme.ts';

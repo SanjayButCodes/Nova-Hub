@@ -66,7 +66,7 @@ export function AiSuggestionsSection({
           onChange={(e) => onChange(clampBriefingPreferences(e.target.value))}
           aria-describedby="briefing-preferences-help briefing-preferences-count"
           placeholder="For example: I am studying for exams. Keep it short, remind me to drink water and take breaks."
-          className="w-full min-w-0 resize-y rounded-xl border border-white/85 bg-white/85 px-3 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-500 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-700"
+          className="w-full min-w-0 resize-y rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-500 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-700"
         />
         <div className="flex items-start justify-between gap-3">
           <p id="briefing-preferences-help" className="text-xs text-slate-600">
@@ -92,7 +92,7 @@ export function AiSuggestionsSection({
                 disabled={!active && phraseWouldOverflow(value, phrase)}
                 onClick={() => onChange(togglePhrase(value, phrase))}
                 className={`inline-flex min-h-[44px] items-center rounded-full px-3.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${
-                  active ? 'border border-blue-700 bg-blue-700 text-white' : 'border border-slate-200/70 bg-white/85 text-slate-800 hover:bg-white'
+                  active ? 'border border-blue-700 bg-blue-700 text-white' : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
                 }`}
               >
                 {phrase}
@@ -126,7 +126,7 @@ export function AiSuggestionsSection({
         </p>
       </Panel>
 
-      <p className="rounded-2xl bg-blue-50/70 px-4 py-3 text-xs leading-relaxed text-blue-900">
+      <p className="rounded-2xl bg-blue-50 px-4 py-3 text-xs leading-relaxed text-blue-900">
         Tip: the Nova screen shows about 280 plain ASCII characters of your briefing. Short, direct wishes work best, and
         emoji or accents will not show up on the LCD.
       </p>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BellOff, Search, UploadCloud } from 'lucide-react';
 import { BriefingCard } from './components/BriefingCard';
 import { BottomLiquidDock } from './components/BottomLiquidDock';
@@ -47,7 +47,8 @@ import {
 import { isNativeApp } from './services/api';
 import { syncNativeSchedule } from './native/nativeNotifications';
 import { currentTimeZone, onAppResume } from './native/lifecycle';
-import { buildWidgetData, pushWidgetData } from './native/widget';
+import { buildWidgetPayload, pushWidgetData } from './native/widget';
+import { BACK_EVENT, NAVIGATE_EVENT, type NavigateDetail } from './native/events';
 import { requestBrowserAlerts, showNovaNotification } from './services/notifications';
 import { fetchRemoteState, saveRemoteState } from './services/stateSync';
 import {
@@ -149,12 +150,7 @@ import type { PaletteAction } from './utils/quickAdd';
 import { clampBriefingPreferences } from './utils/briefingPrefs';
 import { isUpdateBusy } from './utils/firmware';
 import { haptic } from './utils/haptic';
-import {
-  buildSettingsHash,
-  DEFAULT_SETTINGS_SECTION,
-  parseSettingsHash,
-  type SettingsSectionId,
-} from './utils/settingsNav';
+import { createBrowserSettingsNav, type SettingsSectionId } from './utils/settingsNav';
 import { applyTheme, loadThemePref, resolveTheme, saveThemePref, type ThemePref } from './utils/theme';
 import {
   BRIEFING_REFRESH_COOLDOWN_MS,
@@ -266,7 +262,7 @@ export default function App() {
       : false,
   );
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [settingsSection, setSettingsSection] = useState<SettingsSectionId>(DEFAULT_SETTINGS_SECTION);
+  const [settingsSection, setSettingsSection] = useState<SettingsSectionId | null>(null);
   const [briefingPreferences, setBriefingPreferences] = useState<string>(() => loadBriefingPreferences());
   const [lastBriefingTapMs, setLastBriefingTapMs] = useState<number | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -307,6 +303,10 @@ export default function App() {
   const [novaArrivedKey, setNovaArrivedKey] = useState(0);
   const flightSeqRef = useRef(0);
   const lastProcessedEventAtRef = useRef<string | null>(null);
+  const latestNovaStatusRef = useRef(novaStatus);
+  useEffect(() => {
+    latestNovaStatusRef.current = novaStatus;
+  }, [novaStatus]);
 
   // Settings saved on the server, plus notification deduplication refs
   const stateLoadedRef = useRef(false);
@@ -319,7 +319,8 @@ export default function App() {
 
   const launchNovaFlight = useCallback(
     (chips: NovaFlightChip[], origin?: { x: number; y: number }) => {
-      if (!motionOn) return;
+      if (!motionOn || document.hidden) return;
+      // A newer flight replaces the running one: the overlay remounts per flightId.
       setNovaFlight({
         flightId: ++flightSeqRef.current,
         chips,
@@ -334,6 +335,12 @@ export default function App() {
     const t = window.setTimeout(() => setNovaFlight(null), 3100);
     return () => window.clearTimeout(t);
   }, [novaFlight]);
+
+  // Each tab remembers its own scroll position; a tab seen for the first time starts at the top.
+  const tabScrollRef = useRef<Partial<Record<NovaTab, number>>>({});
+  useLayoutEffect(() => {
+    window.scrollTo(0, tabScrollRef.current[activeTab] ?? 0);
+  }, [activeTab]);
 
   useEffect(() => {
     if (!alertToast) return;
@@ -358,40 +365,25 @@ export default function App() {
     saveThemePref(pref);
   };
 
-  const settingsOpenRef = useRef(false);
-  settingsOpenRef.current = settingsOpen;
+  // The navigator keeps the view and the #settings URL in step (see utils/settingsNav.ts).
+  const [settingsNav] = useState(() =>
+    createBrowserSettingsNav((view) => {
+      setSettingsOpen(view.open);
+      setSettingsSection(view.section);
+    }),
+  );
 
-  const openSettings = useCallback((section: SettingsSectionId = DEFAULT_SETTINGS_SECTION) => {
-    const hash = buildSettingsHash(section);
-    if (window.location.hash !== hash) {
-      const url = `${window.location.pathname}${window.location.search}${hash}`;
-      // A new history entry lets the phone's Back button close Settings.
-      if (settingsOpenRef.current) window.history.replaceState(window.history.state, '', url);
-      else window.history.pushState({ novaSettings: true }, '', url);
-    }
-    settingsOpenRef.current = true;
-    setSettingsSection(section);
-    setSettingsOpen(true);
-  }, []);
-
-  const closeSettings = useCallback(() => {
-    setSettingsOpen(false);
-    if (!parseSettingsHash(window.location.hash).open) return;
-    if ((window.history.state as { novaSettings?: boolean } | null)?.novaSettings) {
-      window.history.back();
-    } else {
-      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
-    }
-  }, []);
+  const openSettings = useCallback(
+    (section: SettingsSectionId | null = null, opts?: { replace?: boolean }) => settingsNav.open(section, opts),
+    [settingsNav],
+  );
+  const closeSettings = useCallback(() => void settingsNav.close(), [settingsNav]);
+  const settingsUp = useCallback(() => void settingsNav.up(), [settingsNav]);
 
   // Deep links (#settings/ai) and the Back button open and close Settings.
   useEffect(() => {
     if (!user) return;
-    const syncFromHash = () => {
-      const target = parseSettingsHash(window.location.hash);
-      setSettingsOpen(target.open);
-      if (target.open) setSettingsSection(target.section);
-    };
+    const syncFromHash = () => settingsNav.sync();
     syncFromHash();
     window.addEventListener('hashchange', syncFromHash);
     window.addEventListener('popstate', syncFromHash);
@@ -399,7 +391,7 @@ export default function App() {
       window.removeEventListener('hashchange', syncFromHash);
       window.removeEventListener('popstate', syncFromHash);
     };
-  }, [user]);
+  }, [user, settingsNav]);
 
   // Ctrl/Cmd+K opens quick add from anywhere once signed in.
   useEffect(() => {
@@ -1030,7 +1022,6 @@ export default function App() {
         remindersEnabled: pushConfig.remindersEnabled,
         leadMinutes: esp32Config.reminderLeadMinutes,
       });
-      void pushWidgetData(buildWidgetData(alarms, calendarEvents, new Date()));
     };
     const timer = window.setTimeout(run, 500);
     const stopResume = onAppResume(() => {
@@ -1049,6 +1040,60 @@ export default function App() {
     pushConfig.remindersEnabled,
     timeZone,
   ]);
+
+  // Android: the five home-screen widgets (alarm/meeting, focus, tasks, habits, Nova status).
+  useEffect(() => {
+    if (!isNativeApp()) return;
+    const run = () =>
+      void pushWidgetData(
+        buildWidgetPayload({ alarms, events: calendarEvents, pomodoro, tasks, habits, novaStatus }, new Date()),
+      );
+    const timer = window.setTimeout(run, 500);
+    const stopResume = onAppResume(run);
+    return () => {
+      window.clearTimeout(timer);
+      stopResume();
+    };
+    // pomodoro and novaStatus are listed by field: their other fields change every sync and would restart the debounce.
+  }, [
+    alarms,
+    calendarEvents,
+    tasks,
+    habits,
+    pomodoro.phase,
+    pomodoro.isRunning,
+    pomodoro.secondsRemaining,
+    novaStatus.isOnline,
+    novaStatus.wifiConnected,
+    novaStatus.connectedWifi,
+    novaStatus.lastSeenAt,
+  ]);
+
+  // Android: widget taps (novahub://open/<tab>) and the hardware Back button, see src/native/events.ts.
+  useEffect(() => {
+    if (!isNativeApp()) return;
+    const onNavigate = (event: Event) => {
+      const { tab } = (event as CustomEvent<NavigateDetail>).detail;
+      if (window.location.hash.startsWith('#settings')) closeSettings();
+      setActiveTab(tab);
+      saveActiveTab(tab);
+    };
+    const onBack = (event: Event) => {
+      // Settings (and anything else with its own listener) closes first; its URL hash is handled by history.
+      if (event.defaultPrevented || window.location.hash.startsWith('#settings')) return;
+      const home = loadActiveTab();
+      if (home === 'overview' || home === 'schedule') return;
+      event.preventDefault();
+      setActiveTab('overview');
+      saveActiveTab('overview');
+    };
+    window.addEventListener(NAVIGATE_EVENT, onNavigate);
+    window.addEventListener(BACK_EVENT, onBack);
+    return () => {
+      window.removeEventListener(NAVIGATE_EVENT, onNavigate);
+      window.removeEventListener(BACK_EVENT, onBack);
+    };
+  }, [closeSettings]);
 
   // Settings saved on the server (never includes Wi-Fi/Hotspot passwords)
   const hubStateToPersist = useMemo<HubState>(
@@ -1357,7 +1402,10 @@ export default function App() {
   };
 
   const handleSelectTab = (tab: NovaTab) => {
-    if (tab !== activeTab) haptic(8);
+    if (tab !== activeTab) {
+      haptic(8);
+      tabScrollRef.current[activeTab] = window.scrollY;
+    }
     setActiveTab(tab);
     saveActiveTab(tab);
   };
@@ -1555,6 +1603,11 @@ export default function App() {
   const handleSendLcdMessage = (message: { top: string; bottom: string; seconds: number }) => {
     void emitBackendCommand('LCD_MESSAGE', { ...message }).then((failure) => {
       if (failure !== null) return;
+      if (!latestNovaStatusRef.current.isOnline) {
+        // The message card and the offline banner already say it is queued.
+        pushEsp32Log('Message queued for the Nova screen', 'hardware');
+        return;
+      }
       pushEsp32Log('Message sent to the Nova screen', 'hardware');
       setAlertToast({
         title: 'Message sent',
@@ -2083,37 +2136,38 @@ export default function App() {
         }
       }
 
-      setNovaStatus((prev) => {
-        const isNewBluetoothExit =
-          incoming.lastEvent === 'BLUETOOTH_EXITED' &&
-          incoming.lastEventAt !== null &&
-          incoming.lastEventAt !== lastProcessedEventAtRef.current;
+      // Side effects run here, not in a state updater (StrictMode runs updaters twice).
+      const prev = latestNovaStatusRef.current;
+      const isNewBluetoothExit =
+        incoming.lastEvent === 'BLUETOOTH_EXITED' &&
+        incoming.lastEventAt !== null &&
+        incoming.lastEventAt !== lastProcessedEventAtRef.current;
 
-        const isNewHotspotExit =
-          incoming.lastEvent === 'HOTSPOT_EXITED' &&
-          incoming.lastEventAt !== null &&
-          incoming.lastEventAt !== lastProcessedEventAtRef.current;
+      const isNewHotspotExit =
+        incoming.lastEvent === 'HOTSPOT_EXITED' &&
+        incoming.lastEventAt !== null &&
+        incoming.lastEventAt !== lastProcessedEventAtRef.current;
 
-        if ((prev.bluetoothMode && !incoming.bluetoothMode) || isNewBluetoothExit) {
-          lastProcessedEventAtRef.current = incoming.lastEventAt;
-          pushEsp32Log('Nova exited Bluetooth mode', 'connectivity');
-          setNovaArrivedKey((k) => k + 1);
-        } else if ((prev.hotspotMode && !incoming.hotspotMode) || isNewHotspotExit) {
-          lastProcessedEventAtRef.current = incoming.lastEventAt;
-          pushEsp32Log('Nova exited Hotspot mode', 'connectivity');
-          setNovaArrivedKey((k) => k + 1);
-        } else if (
-          incoming.connectedWifi &&
-          incoming.connectedWifi !== prev.connectedWifi
-        ) {
-          pushEsp32Log(
-            `Nova connected to Wi-Fi "${incoming.connectedWifi}"`,
-            'connectivity',
-          );
-          setNovaArrivedKey((k) => k + 1);
-        }
-        return incoming;
-      });
+      if ((prev.bluetoothMode && !incoming.bluetoothMode) || isNewBluetoothExit) {
+        lastProcessedEventAtRef.current = incoming.lastEventAt;
+        pushEsp32Log('Nova exited Bluetooth mode', 'connectivity');
+        setNovaArrivedKey((k) => k + 1);
+      } else if ((prev.hotspotMode && !incoming.hotspotMode) || isNewHotspotExit) {
+        lastProcessedEventAtRef.current = incoming.lastEventAt;
+        pushEsp32Log('Nova exited Hotspot mode', 'connectivity');
+        setNovaArrivedKey((k) => k + 1);
+      } else if (
+        incoming.connectedWifi &&
+        incoming.connectedWifi !== prev.connectedWifi
+      ) {
+        pushEsp32Log(
+          `Nova connected to Wi-Fi "${incoming.connectedWifi}"`,
+          'connectivity',
+        );
+        setNovaArrivedKey((k) => k + 1);
+      }
+      latestNovaStatusRef.current = incoming;
+      setNovaStatus(incoming);
     },
     [pushEsp32Log],
   );
@@ -2457,7 +2511,7 @@ export default function App() {
     <MotionProvider enabled={appSettings.animationsEnabled}>
     <div
       id="top"
-      className="relative min-h-screen pb-[calc(9rem+env(safe-area-inset-bottom))] md:pb-8 text-slate-900"
+      className="relative min-h-dvh pb-[calc(9rem+env(safe-area-inset-bottom))] md:pb-8 text-slate-900"
     >
       <a
         href="#main-content"
@@ -2728,6 +2782,7 @@ export default function App() {
         open={settingsOpen}
         section={settingsSection}
         onSectionChange={openSettings}
+        onUp={settingsUp}
         onClose={closeSettings}
         user={user}
         isDemo={isDemo}

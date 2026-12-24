@@ -62,7 +62,7 @@ export function DesktopSidebar({
   return (
     <aside
       aria-label="Desktop navigation"
-      className="hidden md:flex md:w-[244px] lg:w-[260px] shrink-0 sticky top-4 h-[calc(100vh-2rem)] flex-col justify-between rounded-3xl p-4 liquid-glass animate-card-in"
+      className="hidden md:flex md:w-[244px] lg:w-[260px] shrink-0 sticky top-4 h-[calc(100dvh-2rem)] flex-col justify-between rounded-3xl p-4 liquid-chrome animate-card-in"
     >
       <div>
         {/* Brand Wordmark */}
@@ -89,7 +89,7 @@ export function DesktopSidebar({
                   onSelectTab(item.id);
                 }}
                 aria-current={isActive ? 'page' : undefined}
-                className={`flex min-h-[44px] w-full items-center gap-3 rounded-2xl px-3.5 text-sm transition-all active:scale-[0.99] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${
+                className={`press flex min-h-[44px] w-full items-center gap-3 rounded-2xl px-3.5 text-sm whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${
                   isActive
                     ? 'liquid-pill text-blue-700 font-semibold'
                     : 'text-slate-600 font-medium hover:bg-white/55 hover:text-slate-900'

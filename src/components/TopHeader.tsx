@@ -13,7 +13,7 @@ export function TopHeader({ now, onOpenSettings, onOpenQuickAdd }: TopHeaderProp
 
   return (
     <header className="header-fade animate-card-in sticky top-0 z-30 px-3 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] sm:px-6 md:hidden">
-      <div className="liquid-glass mx-auto flex h-[54px] max-w-[1380px] items-center justify-between gap-2 rounded-2xl px-3.5 sm:h-[58px] sm:px-5">
+      <div className="liquid-chrome mx-auto flex h-[54px] max-w-[1380px] items-center justify-between gap-2 rounded-2xl px-3.5 sm:h-[58px] sm:px-5">
         <a
           href="#top"
           className="inline-flex min-h-[44px] items-center gap-2 text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700"
@@ -33,7 +33,7 @@ export function TopHeader({ now, onOpenSettings, onOpenQuickAdd }: TopHeaderProp
             type="button"
             onClick={onOpenQuickAdd}
             aria-label="Search and quick add"
-            className="inline-flex items-center justify-center rounded-xl bg-white/80 text-slate-700 transition-all hover:bg-white hover:text-slate-900 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+            className="press inline-flex items-center justify-center rounded-xl bg-white/80 text-slate-700 hover:bg-white hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-700"
           >
             <Search className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -42,7 +42,7 @@ export function TopHeader({ now, onOpenSettings, onOpenQuickAdd }: TopHeaderProp
             onClick={onOpenSettings}
             aria-haspopup="dialog"
             aria-label="Settings"
-            className="inline-flex items-center justify-center rounded-xl bg-white/80 text-slate-700 transition-all hover:bg-white hover:text-slate-900 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+            className="press inline-flex items-center justify-center rounded-xl bg-white/80 text-slate-700 hover:bg-white hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-700"
           >
             <Settings className="h-4 w-4" aria-hidden="true" />
           </button>

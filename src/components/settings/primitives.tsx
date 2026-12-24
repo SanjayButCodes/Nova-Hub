@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 export const SMALL_BUTTON =
-  'inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-200/70 bg-white/85 px-4 text-xs font-semibold text-slate-800 transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700';
+  'inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700';
 
 export const DARK_BUTTON =
   'inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-4 text-xs font-semibold text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700';
@@ -13,7 +13,7 @@ export const DANGER_BUTTON =
   'inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-red-700 px-4 text-xs font-semibold text-white transition-colors hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700';
 
 export const TEXT_INPUT =
-  'min-h-[44px] w-full min-w-0 rounded-xl border border-white/85 bg-white/85 px-3 text-sm text-slate-900 placeholder:text-slate-500 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-700';
+  'min-h-[44px] w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 placeholder:text-slate-500 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-700';
 
 export function Switch({
   checked,
@@ -56,7 +56,16 @@ export function Row({ label, hint, children }: { label: string; hint?: string; c
   );
 }
 
-/** A soft panel inside a settings section. */
+/** An expanding block: the height animates, and the content is unreachable while it is closed. */
+export function Collapse({ open, id, children }: { open: boolean; id?: string; children: ReactNode }) {
+  return (
+    <div id={id} data-open={open} className="ns-collapse">
+      <div className="ns-collapse-inner">{children}</div>
+    </div>
+  );
+}
+
+/** A panel inside a settings section. */
 export function Panel({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`min-w-0 rounded-2xl border border-slate-200/60 bg-white/70 p-4 ${className}`}>{children}</div>;
+  return <div className={`min-w-0 rounded-2xl border border-slate-200 bg-white p-4 ${className}`}>{children}</div>;
 }

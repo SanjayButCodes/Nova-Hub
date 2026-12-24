@@ -83,7 +83,7 @@ export function TaskConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/35 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-xs sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/35 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center"
       role="presentation"
       onClick={onCancel}
     >
@@ -136,7 +136,7 @@ export function TaskConfirmDialog({
             type="button"
             onClick={onCancel}
             disabled={isSubmitting}
-            className="min-h-[44px] flex-1 rounded-2xl border border-slate-200 bg-white/80 px-4 text-sm font-medium text-slate-700 transition-transform hover:bg-white active:scale-[0.98] disabled:opacity-50"
+            className="min-h-[44px] flex-1 rounded-2xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-transform hover:bg-slate-100 active:scale-[0.98] disabled:opacity-50"
           >
             Cancel
           </button>

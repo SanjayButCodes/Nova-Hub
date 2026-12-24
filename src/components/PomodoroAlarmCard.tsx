@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent, type MouseEvent } from 'react';
 import {
   Bell,
   BellOff,
+  Check,
   Pause,
   Play,
   Plus,
@@ -24,6 +25,7 @@ import {
   to24HourTime,
 } from '../utils/deskLogic';
 import { EmptyState } from './EmptyState';
+import { Switch } from './Switch';
 
 interface PomodoroAlarmCardProps {
   pomodoro: PomodoroState;
@@ -65,6 +67,12 @@ function getButtonOrigin(btn: HTMLElement | null): { x: number; y: number } | un
     x: rect.left + rect.width / 2,
     y: rect.top + rect.height / 2,
   };
+}
+
+// The plane takes off above the button so it never draws over the "Added" label.
+function getAboveButtonOrigin(btn: HTMLElement | null): { x: number; y: number } | undefined {
+  const o = getButtonOrigin(btn);
+  return o && btn ? { x: o.x, y: btn.getBoundingClientRect().top - 36 } : o;
 }
 
 export function PomodoroAlarmCard({
@@ -162,7 +170,7 @@ export function PomodoroAlarmCard({
       newAlarmLabel,
       esp32Config.defaultTone,
       esp32Config.volumeRampEnabled ? esp32Config.rampSeconds : 0,
-      getButtonOrigin(submitBtn),
+      getAboveButtonOrigin(submitBtn),
     );
     if (err) {
       setAlarmError(err);
@@ -186,7 +194,7 @@ export function PomodoroAlarmCard({
     pomodoro.phase === 'focus' ? pomodoro.focusMinutes : pomodoro.breakMinutes;
 
   return (
-    <div className="mx-auto grid max-w-[1380px] grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12 items-start">
+    <div className="mx-auto grid max-w-[1380px] grid-cols-1 items-start gap-4 max-md:pb-16 sm:gap-5 lg:grid-cols-12">
       {/* Left: Nova Pomodoro */}
       <section
         aria-labelledby="pomodoro-heading"
@@ -244,9 +252,9 @@ export function PomodoroAlarmCard({
           </div>
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <p className="text-xs font-medium text-slate-500">
+            <p className="whitespace-nowrap text-xs font-medium text-slate-500">
               {pomodoro.isRunning
                 ? `Running ${pomodoro.phase} on Nova`
                 : `Ready on Nova (${pomodoro.phase})`}
@@ -259,7 +267,7 @@ export function PomodoroAlarmCard({
             </p>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={(e: MouseEvent<HTMLButtonElement>) =>
@@ -268,7 +276,7 @@ export function PomodoroAlarmCard({
               aria-label={
                 pomodoro.isRunning ? 'Pause timer on Nova' : 'Start timer on Nova'
               }
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-slate-900 px-4 text-xs font-semibold text-white transition-transform hover:bg-slate-800 active:scale-95 whitespace-nowrap"
+              className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-2xl bg-slate-900 px-4 text-xs font-semibold text-white transition-transform hover:bg-slate-800 active:scale-95 whitespace-nowrap sm:w-40 sm:flex-none"
             >
               {pomodoro.isRunning ? (
                 <>
@@ -311,11 +319,12 @@ export function PomodoroAlarmCard({
               <input
                 id="focus-limit-input"
                 type="number"
+                inputMode="numeric"
                 min={1}
                 max={90}
                 value={focusInput}
                 onChange={(e) => setFocusInput(e.target.value)}
-                className="mt-1.5 min-h-[42px] w-full rounded-xl border border-white/85 bg-white/85 px-3 font-mono text-sm font-medium text-slate-900 tabular-nums focus:border-blue-600 focus:outline-none"
+                className="nova-input mt-1.5 font-mono tabular-nums"
               />
             </div>
 
@@ -329,11 +338,12 @@ export function PomodoroAlarmCard({
               <input
                 id="break-limit-input"
                 type="number"
+                inputMode="numeric"
                 min={1}
                 max={30}
                 value={breakInput}
                 onChange={(e) => setBreakInput(e.target.value)}
-                className="mt-1.5 min-h-[42px] w-full rounded-xl border border-white/85 bg-white/85 px-3 font-mono text-sm font-medium text-slate-900 tabular-nums focus:border-blue-600 focus:outline-none"
+                className="nova-input mt-1.5 font-mono tabular-nums"
               />
             </div>
           </div>
@@ -383,7 +393,7 @@ export function PomodoroAlarmCard({
             className="mt-4 rounded-2xl border border-amber-300 bg-amber-50/90 p-4"
           >
             <div className="flex items-center justify-between gap-2">
-              <p className="font-mono text-base font-bold tracking-wide text-amber-950">
+              <p className="min-w-0 break-words font-mono text-base font-bold tracking-wide text-amber-950">
                 WAKE UP · {firingAlarm.label}
               </p>
               <span className="text-xs font-medium text-amber-800">
@@ -415,7 +425,7 @@ export function PomodoroAlarmCard({
                     setAlarmHour(e.target.value);
                     if (alarmError) setAlarmError(null);
                   }}
-                  className="min-h-[42px] flex-1 rounded-xl border border-white/85 bg-white/85 px-2 font-mono text-sm font-semibold text-slate-900 tabular-nums focus:border-blue-600 focus:outline-none"
+                  className="nova-select min-w-0 flex-1 px-2.5 pr-7 font-semibold tabular-nums"
                 >
                   {Array.from({ length: 12 }, (_, idx) => {
                     const val = String(idx + 1);
@@ -437,7 +447,7 @@ export function PomodoroAlarmCard({
                     setAlarmMinute(e.target.value);
                     if (alarmError) setAlarmError(null);
                   }}
-                  className="min-h-[42px] flex-1 rounded-xl border border-white/85 bg-white/85 px-2 font-mono text-sm font-semibold text-slate-900 tabular-nums focus:border-blue-600 focus:outline-none"
+                  className="nova-select min-w-0 flex-1 px-2.5 pr-7 font-semibold tabular-nums"
                 >
                   {Array.from({ length: 60 }, (_, idx) => {
                     const val = String(idx).padStart(2, '0');
@@ -451,7 +461,7 @@ export function PomodoroAlarmCard({
                 <div
                   role="group"
                   aria-label="Alarm AM or PM"
-                  className="inline-flex min-h-[42px] items-center rounded-xl border border-white/85 bg-slate-900/5 p-1 shrink-0"
+                  className="inline-flex h-11 shrink-0 items-stretch rounded-xl bg-slate-900/5 ring-1 ring-inset ring-white/85"
                 >
                   {(['AM', 'PM'] as const).map((period) => {
                     const selected = alarmPeriod === period;
@@ -464,7 +474,7 @@ export function PomodoroAlarmCard({
                           setAlarmPeriod(period);
                           if (alarmError) setAlarmError(null);
                         }}
-                        className={`min-h-[32px] rounded-lg px-2 text-xs font-semibold transition-all ${
+                        className={`tap-auto h-11 min-w-11 rounded-xl px-3 text-xs font-semibold transition-all ${
                           selected
                             ? 'bg-white text-slate-900 shadow-xs'
                             : 'text-slate-600 hover:text-slate-900'
@@ -489,21 +499,50 @@ export function PomodoroAlarmCard({
                 onChange={(e) => setNewAlarmLabel(e.target.value)}
                 placeholder="Morning wake"
                 maxLength={32}
-                className="mt-1 min-h-[42px] w-full rounded-xl border border-white/85 bg-white/85 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+                className="nova-input mt-1"
               />
             </div>
 
             <div className="flex items-end sm:col-span-3">
               <button
                 type="submit"
-                className={`inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-semibold text-white transition-all active:scale-95 whitespace-nowrap ${
+                className={`inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-semibold text-white transition-[background-color,scale] duration-200 active:scale-95 whitespace-nowrap ${
                   alarmSavedFeedback
                     ? 'bg-emerald-700 hover:bg-emerald-800'
                     : 'bg-slate-900 hover:bg-slate-800'
                 }`}
               >
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{alarmSavedFeedback ? 'Added' : 'Set Alarm'}</span>
+                <span className="relative h-3.5 w-3.5 shrink-0" aria-hidden="true">
+                  <Plus
+                    className={`absolute inset-0 h-3.5 w-3.5 transition-opacity duration-200 ${
+                      alarmSavedFeedback ? 'opacity-0' : 'opacity-100'
+                    }`}
+                  />
+                  <Check
+                    className={`absolute inset-0 h-3.5 w-3.5 transition-opacity duration-200 ${
+                      alarmSavedFeedback ? 'opacity-100' : 'opacity-0'
+                    }`}
+                  />
+                </span>
+                {/* Both labels share one grid cell, so the button keeps the width of the longer one. */}
+                <span className="grid">
+                  <span
+                    aria-hidden={alarmSavedFeedback}
+                    className={`col-start-1 row-start-1 text-center transition-opacity duration-200 ${
+                      alarmSavedFeedback ? 'opacity-0' : 'opacity-100'
+                    }`}
+                  >
+                    Set Alarm
+                  </span>
+                  <span
+                    aria-hidden={!alarmSavedFeedback}
+                    className={`col-start-1 row-start-1 text-center transition-opacity duration-200 ${
+                      alarmSavedFeedback ? 'opacity-100' : 'opacity-0'
+                    }`}
+                  >
+                    Added
+                  </span>
+                </span>
               </button>
             </div>
           </div>
@@ -527,17 +566,17 @@ export function PomodoroAlarmCard({
             {alarms.map((item) => (
               <li
                 key={item.id}
-                className="flex min-h-[56px] items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+                className="flex min-h-[56px] flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5 first:pt-0 last:pb-0"
               >
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 basis-40">
                   <p
-                    className={`font-mono text-base font-semibold tabular-nums ${
+                    className={`whitespace-nowrap font-mono text-base font-semibold tabular-nums ${
                       item.enabled ? 'text-slate-900' : 'text-slate-500'
                     }`}
                   >
                     {formatDisplayTime(item.time)}
                   </p>
-                  <p className="truncate text-xs text-slate-600">
+                  <p className="break-words text-xs text-slate-600">
                     {item.label} · {ALARM_TONE_LABELS[item.tone || 'chime']}
                     {item.rampSeconds > 0
                       ? ` · ${item.rampSeconds}s ramp`
@@ -545,7 +584,7 @@ export function PomodoroAlarmCard({
                   </p>
                 </div>
 
-                <div className="flex items-center gap-1.5 shrink-0">
+                <div className="ml-auto flex shrink-0 items-center gap-1.5">
                   <button
                     type="button"
                     onClick={(e: MouseEvent<HTMLButtonElement>) =>
@@ -557,24 +596,11 @@ export function PomodoroAlarmCard({
                     Test on Nova
                   </button>
 
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={item.enabled}
-                    aria-label={`Toggle alarm ${item.label}`}
-                    onClick={(e) =>
-                      onToggleAlarm(item.id, getButtonOrigin(e.currentTarget))
-                    }
-                    className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${
-                      item.enabled ? 'bg-blue-700' : 'bg-slate-300'
-                    }`}
-                  >
-                    <span
-                      className={`inline-block h-6 w-6 transform rounded-full bg-white shadow-xs transition-transform duration-200 ${
-                        item.enabled ? 'translate-x-5' : 'translate-x-0'
-                      }`}
-                    />
-                  </button>
+                  <Switch
+                    checked={item.enabled}
+                    label={`Toggle alarm ${item.label}`}
+                    onChange={(_next, el) => onToggleAlarm(item.id, getButtonOrigin(el))}
+                  />
 
                   <button
                     type="button"
@@ -595,45 +621,31 @@ export function PomodoroAlarmCard({
           onSubmit={handleSaveSoundSettings}
           className="mt-5 border-t border-slate-200/60 pt-4 space-y-3"
         >
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <div className="flex items-center gap-2 min-w-0">
               <Volume2 className="h-4 w-4 shrink-0 text-slate-700" aria-hidden="true" />
-              <span className="text-xs font-semibold text-slate-900">
+              <span className="whitespace-nowrap text-xs font-semibold text-slate-900">
                 Alarm Sound
               </span>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-medium text-slate-600">
+              <span className="whitespace-nowrap text-[11px] font-medium text-slate-600">
                 Gradual ramp
               </span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={soundDraft.volumeRampEnabled}
-                aria-label="Toggle gradual volume ramp-up"
-                onClick={() =>
-                  setSoundDraft((prev) => ({
-                    ...prev,
-                    volumeRampEnabled: !prev.volumeRampEnabled,
-                  }))
+              <Switch
+                checked={soundDraft.volumeRampEnabled}
+                label="Toggle gradual volume ramp-up"
+                onChange={(next) =>
+                  setSoundDraft((prev) => ({ ...prev, volumeRampEnabled: next }))
                 }
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-colors duration-200 ${
-                  soundDraft.volumeRampEnabled ? 'bg-blue-700' : 'bg-slate-300'
-                }`}
-              >
-                <span
-                  className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-xs transition-transform duration-200 ${
-                    soundDraft.volumeRampEnabled ? 'translate-x-5' : 'translate-x-0'
-                  }`}
-                />
-              </button>
+              />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
-            <label className="flex flex-col gap-1">
-              <span className="text-[11px] text-slate-600">Default tone</span>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4 xl:items-end">
+            <label className="flex min-w-0 flex-col gap-1.5">
+              <span className="text-[11px] font-medium text-slate-600">Default tone</span>
               <select
                 value={soundDraft.defaultTone}
                 onChange={(e) =>
@@ -642,7 +654,7 @@ export function PomodoroAlarmCard({
                     defaultTone: e.target.value as AlarmTone,
                   }))
                 }
-                className="min-h-[38px] rounded-xl border border-white/85 bg-white/85 px-2 text-xs text-slate-900"
+                className="nova-select"
               >
                 {(Object.keys(ALARM_TONE_LABELS) as AlarmTone[]).map((t) => (
                   <option key={t} value={t}>
@@ -652,8 +664,8 @@ export function PomodoroAlarmCard({
               </select>
             </label>
 
-            <label className="flex flex-col gap-1">
-              <span className="text-[11px] text-slate-600">Ramp duration</span>
+            <label className="flex min-w-0 flex-col gap-1.5">
+              <span className="text-[11px] font-medium text-slate-600">Ramp duration</span>
               <select
                 disabled={!soundDraft.volumeRampEnabled}
                 value={soundDraft.rampSeconds}
@@ -663,7 +675,7 @@ export function PomodoroAlarmCard({
                     rampSeconds: Number(e.target.value),
                   }))
                 }
-                className="min-h-[38px] rounded-xl border border-white/85 bg-white/85 px-2 text-xs text-slate-900 disabled:opacity-50"
+                className="nova-select"
               >
                 <option value={10}>10 sec</option>
                 <option value={20}>20 sec</option>
@@ -672,8 +684,8 @@ export function PomodoroAlarmCard({
               </select>
             </label>
 
-            <label className="flex flex-col gap-1">
-              <span className="text-[11px] text-slate-600">Max volume</span>
+            <label className="flex min-w-0 flex-col gap-1.5">
+              <span className="text-[11px] font-medium text-slate-600">Max volume</span>
               <select
                 value={soundDraft.maxVolumePct}
                 onChange={(e) =>
@@ -682,7 +694,7 @@ export function PomodoroAlarmCard({
                     maxVolumePct: Number(e.target.value),
                   }))
                 }
-                className="min-h-[38px] rounded-xl border border-white/85 bg-white/85 px-2 text-xs text-slate-900"
+                className="nova-select"
               >
                 <option value={50}>50%</option>
                 <option value={75}>75%</option>
@@ -694,7 +706,7 @@ export function PomodoroAlarmCard({
             <div className="flex items-end">
               <button
                 type="submit"
-                className={`flex min-h-[38px] w-full items-center justify-center rounded-xl px-3 text-xs font-semibold text-white transition-all active:scale-[0.99] whitespace-nowrap ${
+                className={`flex h-11 w-full items-center justify-center rounded-xl px-3 text-xs font-semibold text-white transition-[background-color,scale] duration-200 active:scale-95 whitespace-nowrap ${
                   soundSavedFeedback
                     ? 'bg-emerald-700 hover:bg-emerald-800'
                     : 'bg-blue-700 hover:bg-blue-800'

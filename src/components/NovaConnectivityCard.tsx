@@ -215,7 +215,7 @@ export function NovaConnectivityCard({
     : null;
 
   return (
-    <div className="mx-auto grid max-w-[1380px] grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12 items-start">
+    <div className="mx-auto grid max-w-[1380px] grid-cols-1 items-start gap-4 max-md:pb-16 sm:gap-5 lg:grid-cols-12">
       {/* Left Column: Multi-Wi-Fi Priority + Time & Watchdog */}
       <div className="flex flex-col gap-4 sm:gap-5 lg:col-span-7">
         <section
@@ -244,7 +244,7 @@ export function NovaConnectivityCard({
 
             <span
               data-testid="nova-wifi-status"
-              className={`max-w-[200px] truncate text-xs font-medium ${
+              className={`min-w-0 max-w-full break-words text-xs font-medium ${
                 status.bluetoothMode || wifiOffForHotspot
                   ? 'text-slate-600'
                   : status.connectedWifi
@@ -273,7 +273,7 @@ export function NovaConnectivityCard({
                   placeholder="Home_5G"
                   maxLength={64}
                   autoComplete="off"
-                  className="mt-1 min-h-[42px] w-full rounded-xl border border-white/85 bg-white/85 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+                  className="nova-input mt-1"
                 />
               </div>
 
@@ -290,7 +290,7 @@ export function NovaConnectivityCard({
                     placeholder="Wi-Fi password"
                     maxLength={128}
                     autoComplete="new-password"
-                    className="min-h-[42px] w-full rounded-xl border border-white/85 bg-white/85 pl-3 pr-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+                    className="nova-input pr-10"
                   />
                   <button
                     type="button"
@@ -346,7 +346,7 @@ export function NovaConnectivityCard({
                           onChange={(e) =>
                             handlePriorityChange(net.id, Number(e.target.value))
                           }
-                          className="h-8 rounded-lg border border-slate-200/80 bg-white/90 px-2 font-mono text-xs font-semibold text-slate-800 focus:border-blue-600 focus:outline-none"
+                          className="nova-select w-auto shrink-0 font-semibold tabular-nums"
                         >
                           {wifiNetworks.map((_, rankIdx) => (
                             <option key={rankIdx + 1} value={rankIdx + 1}>
@@ -479,7 +479,7 @@ export function NovaConnectivityCard({
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <label className="flex flex-col gap-1">
+              <label className="flex min-w-0 flex-col gap-1.5">
                 <span className="text-xs font-medium text-slate-700">NTP Server</span>
                 <input
                   type="text"
@@ -491,11 +491,11 @@ export function NovaConnectivityCard({
                       ntpServer: e.target.value,
                     }))
                   }
-                  className="min-h-[42px] rounded-xl border border-white/85 bg-white/85 px-3 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+                  className="nova-input font-mono"
                 />
               </label>
 
-              <label className="flex flex-col gap-1">
+              <label className="flex min-w-0 flex-col gap-1.5">
                 <span className="text-xs font-medium text-slate-700">Watchdog Timeout</span>
                 <select
                   value={watchdogDraft.watchdogTimeoutSeconds}
@@ -505,7 +505,7 @@ export function NovaConnectivityCard({
                       watchdogTimeoutSeconds: Number(e.target.value),
                     }))
                   }
-                  className="min-h-[42px] rounded-xl border border-white/85 bg-white/85 px-3 text-xs font-medium text-slate-900 focus:border-blue-600 focus:outline-none"
+                  className="nova-select"
                 >
                   <option value={15}>15 seconds</option>
                   <option value={30}>30 seconds</option>
@@ -593,7 +593,7 @@ export function NovaConnectivityCard({
                 }}
                 placeholder="Nova-Hub"
                 maxLength={32}
-                className="mt-1 min-h-[42px] w-full rounded-xl border border-white/85 bg-white/85 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+                className="nova-input mt-1"
               />
             </div>
 
@@ -613,7 +613,7 @@ export function NovaConnectivityCard({
                   placeholder="Empty = no password (open)"
                   maxLength={64}
                   autoComplete="new-password"
-                  className="min-h-[42px] w-full rounded-xl border border-white/85 bg-white/85 pl-3 pr-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+                  className="nova-input pr-10"
                 />
                 <button
                   type="button"
@@ -642,7 +642,7 @@ export function NovaConnectivityCard({
                 {REDIRECT_OPTIONS.map((option) => (
                   <label
                     key={option.mode}
-                    className={`flex cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2 transition-colors ${
+                    className={`flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-2.5 transition-colors ${
                       hotspotRedirectMode === option.mode
                         ? 'border-blue-600 bg-white'
                         : 'border-white/85 bg-white/70 hover:bg-white/90'
@@ -657,9 +657,9 @@ export function NovaConnectivityCard({
                         setHotspotRedirectMode(option.mode);
                         if (hotspotError) setHotspotError(null);
                       }}
-                      className="mt-0.5 h-4 w-4 accent-blue-600"
+                      className="mt-0.5 h-4 w-4 shrink-0 accent-blue-600"
                     />
-                    <span>
+                    <span className="min-w-0 flex-1">
                       <span className="block text-xs font-semibold text-slate-800">{option.title}</span>
                       <span className="block text-[11px] text-slate-500">{option.hint}</span>
                     </span>
@@ -688,7 +688,7 @@ export function NovaConnectivityCard({
                     }}
                     placeholder="https://example.com"
                     maxLength={256}
-                    className="min-h-[42px] w-full rounded-xl border border-white/85 bg-white/85 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+                    className="nova-input pl-9"
                   />
                 </div>
               </div>

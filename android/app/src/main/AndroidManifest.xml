@@ -16,6 +16,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/AppTheme"
+        android:enableOnBackInvokedCallback="true"
         android:usesCleartextTraffic="false">
 
         <activity
@@ -23,6 +24,7 @@
             android:name=".MainActivity"
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"
+            android:windowSoftInputMode="adjustResize"
             android:launchMode="singleTask"
             android:exported="true">
 
@@ -39,6 +41,14 @@
                 <data android:scheme="novahub" android:host="auth" />
             </intent-filter>
 
+            <!-- Widget taps: novahub://open/<tab> opens the app on that tab. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="novahub" android:host="open" />
+            </intent-filter>
+
         </activity>
 
         <receiver
@@ -51,6 +61,54 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/nova_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".FocusWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_label_focus">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/nova_widget_focus_info" />
+        </receiver>
+
+        <receiver
+            android:name=".TasksWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_label_tasks">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/nova_widget_tasks_info" />
+        </receiver>
+
+        <receiver
+            android:name=".HabitsWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_label_habits">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/nova_widget_habits_info" />
+        </receiver>
+
+        <receiver
+            android:name=".NovaStatusWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_label_status">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/nova_widget_status_info" />
         </receiver>
 
         <provider

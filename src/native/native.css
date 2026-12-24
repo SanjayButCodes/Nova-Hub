@@ -1,0 +1,12 @@
+/* The soft keyboard is open: the floating bottom dock would sit on top of the focused field. */
+.keyboard-open [data-bottom-dock],
+.keyboard-open [aria-label='Primary navigation'] {
+  display: none;
+}
+
+/* The heading font's word gap is very narrow with tracking-tight ("Nova Pomodoro" reads as one word). */
+h1,
+h2,
+h3 {
+  word-spacing: 0.1em;
+}

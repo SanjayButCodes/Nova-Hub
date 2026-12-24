@@ -167,16 +167,16 @@ The Nova is an ESP32 board with a small screen, three buttons and a speaker. Its
 
 | Part | Pin | Connect to |
 | --- | --- | --- |
-| LCD backpack | SDA | GPIO13 (D13) |
-| | SCL | GPIO12 (D12) |
+| LCD backpack | SDA | GPIO25 |
+| | SCL | GPIO33 |
 | | VCC | VIN (5 V, the LCD needs 5 V) |
 | | GND | GND |
-| Button A | one leg | GPIO32 |
-| Button B | one leg | GPIO33 |
+| Button A | one leg | GPIO34 |
+| Button B | one leg | GPIO35 |
 | Button C | one leg | GPIO14 |
 | Buttons A, B and C | other leg | GND |
 | MAX98357A | BCLK | GPIO26 |
-| | LRC | GPIO25 |
+| | LRC | GPIO32 |
 | | DIN | GPIO27 |
 | | VIN | VIN (5 V) or 3V3. 5 V is louder. |
 | | GND | GND |
@@ -185,7 +185,7 @@ The Nova is an ESP32 board with a small screen, three buttons and a speaker. Its
 
 The ESP32 has its own pull-up resistors, so each button goes only between its pin and GND. A passive buzzer would go between GPIO18 and GND (see 5I). All pins can be changed in `config.h`.
 
-**GPIO12 (the SCL wire) is a boot pin.** If the Nova does not start when the LCD is connected (the serial monitor shows `invalid header` or a boot loop), the LCD backpack is pulling GPIO12 high at power-up. Unplug the SCL wire, press reset, and plug it back in after the start. For a permanent fix move SCL to another pin (for example 22) by changing `PIN_I2C_SCL` in `config.h`.
+**Buttons A and B are on GPIO34 and GPIO35.** These two pins have no internal pull-up, so each of the two buttons also needs a 10 k resistor between its pin and 3V3. Button C (GPIO14) needs nothing extra.
 
 ### C. Install the tools and upload
 
@@ -320,12 +320,12 @@ This only applies while the Nova is on your home Wi-Fi. The setup hotspot (hold 
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `PIN_I2C_SDA`, `PIN_I2C_SCL` | 13, 12 | LCD wires |
+| `PIN_I2C_SDA`, `PIN_I2C_SCL` | 25, 33 | LCD wires |
 | `LCD_I2C_ADDRESS` | `0x27` | LCD address. The Nova also tries `0x3F` by itself. |
 | `PIN_LCD_BACKLIGHT_PWM` | -1 | A GPIO number lets the Nova really dim the backlight: that pin drives it through a transistor. -1 is the plain backpack: the backlight is only on or off. |
-| `PIN_BTN_A`, `PIN_BTN_B`, `PIN_BTN_C` | 32, 33, 14 | Buttons |
+| `PIN_BTN_A`, `PIN_BTN_B`, `PIN_BTN_C` | 34, 35, 14 | Buttons |
 | `NOVA_AUDIO` | `NOVA_AUDIO_I2S` | `NOVA_AUDIO_I2S`: MAX98357A and speaker. `NOVA_AUDIO_BUZZER`: passive buzzer on `PIN_BUZZER`. `NOVA_AUDIO_NONE`: no sound at all, everything else still works. |
-| `PIN_I2S_BCLK`, `PIN_I2S_LRC`, `PIN_I2S_DIN` | 26, 25, 27 | Amplifier wires |
+| `PIN_I2S_BCLK`, `PIN_I2S_LRC`, `PIN_I2S_DIN` | 26, 32, 27 | Amplifier wires |
 | `PIN_BUZZER` | 18 | Buzzer wire (the other leg goes to GND) |
 | `NOVA_BT_SPEAKER`, `NOVA_BT_NAME` | 0, `"Nova Hub"` | Bluetooth speaker mode on (1) or off (0), and the name your phone sees |
 | `NOVA_SETUP_SSID`, `NOVA_SETUP_PASSWORD_LENGTH` | `"Nova-Hub"`, 8 | Name of the setup hotspot and length of its random password |

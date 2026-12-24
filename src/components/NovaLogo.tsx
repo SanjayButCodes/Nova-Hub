@@ -26,13 +26,15 @@ export function NovaLogo({
   arrivedKey = 0,
   pressedKey = 0,
 }: NovaLogoProps) {
-  const [gaze, setGaze] = useState({ x: 0, y: 0 });
+  const gazeLeftRef = useRef<SVGGElement | null>(null);
+  const gazeRightRef = useRef<SVGGElement | null>(null);
   const [isLegActive, setIsLegActive] = useState(false);
   const legTimerRef = useRef<number | null>(null);
   const prevArrivedRef = useRef(arrivedKey);
   const prevPressedRef = useRef(pressedKey);
 
-  // Move googly eye pupils softly toward cursor/tap interactions while using the app
+  // Pupils follow the mouse. They are moved directly on the DOM so a pointer move never re-renders the logo,
+  // and finger taps are ignored (every tap would make the eyes jerk toward the tapped button).
   useEffect(() => {
     if (!showEyes || !animatedEyes || typeof window === 'undefined') return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -43,10 +45,13 @@ export function NovaLogo({
 
     const commitGaze = () => {
       rafId = null;
-      setGaze({ x: pendingX, y: pendingY });
+      const transform = `translate(${pendingX}px, ${pendingY}px)`;
+      if (gazeLeftRef.current) gazeLeftRef.current.style.transform = transform;
+      if (gazeRightRef.current) gazeRightRef.current.style.transform = transform;
     };
 
     const handlePointer = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
       const vw = Math.max(window.innerWidth, 1);
       const vh = Math.max(window.innerHeight, 1);
       const nx = (e.clientX / vw - 0.5) * 2;
@@ -61,10 +66,14 @@ export function NovaLogo({
     window.addEventListener('pointermove', handlePointer, { passive: true });
     window.addEventListener('pointerdown', handlePointer, { passive: true });
 
+    const left = gazeLeftRef.current;
+    const right = gazeRightRef.current;
     return () => {
       window.removeEventListener('pointermove', handlePointer);
       window.removeEventListener('pointerdown', handlePointer);
       if (rafId !== null) window.cancelAnimationFrame(rafId);
+      if (left) left.style.transform = '';
+      if (right) right.style.transform = '';
     };
   }, [animatedEyes, showEyes]);
 
@@ -108,10 +117,7 @@ export function NovaLogo({
 
   const gazeStyle =
     showEyes && animatedEyes
-      ? {
-          transform: `translate(${gaze.x}px, ${gaze.y}px)`,
-          transition: 'transform 160ms cubic-bezier(0.22, 1, 0.36, 1)',
-        }
+      ? { transition: 'transform 160ms cubic-bezier(0.22, 1, 0.36, 1)' }
       : undefined;
 
   return (
@@ -134,7 +140,7 @@ export function NovaLogo({
       {showEyes && (
         <>
           <circle cx="14.5" cy="49.5" r="5.1" fill="#FFFFFF" />
-          <g style={gazeStyle}>
+          <g ref={gazeLeftRef} style={gazeStyle}>
             <g
               className={animatedEyes ? 'animate-nova-eye-left' : undefined}
               style={animatedEyes ? { transformOrigin: '14.5px 49.5px' } : undefined}
@@ -145,7 +151,7 @@ export function NovaLogo({
           </g>
 
           <circle cx="104.5" cy="49.5" r="5.1" fill="#FFFFFF" />
-          <g style={gazeStyle}>
+          <g ref={gazeRightRef} style={gazeStyle}>
             <g
               className={animatedEyes ? 'animate-nova-eye-right' : undefined}
               style={animatedEyes ? { transformOrigin: '104.5px 49.5px' } : undefined}

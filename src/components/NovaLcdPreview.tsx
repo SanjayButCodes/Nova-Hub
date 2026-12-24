@@ -4,7 +4,7 @@ import { LCD_WIDTH } from '../utils/lcdCore';
 import { LcdEngine, liveFromInput, STATIC_PREVIEW_MS, type LcdOutput } from '../utils/lcdEngine';
 import type { LcdPreviewInput } from '../utils/lcdPreview';
 import { PAGES } from '../utils/lcdUi';
-import { LCD_BACKLIGHTS, LcdDisplay, loadLcdBacklight, saveLcdBacklight, type LcdBacklight } from './LcdDisplay';
+import { LcdDisplay } from './LcdDisplay';
 import { useMotionAllowed } from './motion';
 
 const MAX_DT_MS = 2000;
@@ -36,7 +36,6 @@ export function NovaLcdPreview({ input, brightnessPct }: NovaLcdPreviewProps) {
   if (engineRef.current === null) engineRef.current = new LcdEngine(motion);
   const engine = engineRef.current;
 
-  const [backlight, setBacklight] = useState<LcdBacklight>(loadLcdBacklight);
   const [playing, setPlaying] = useState(true);
   const [kick, setKick] = useState(0);
   const [out, setOut] = useState<LcdOutput>(() => {
@@ -119,11 +118,6 @@ export function NovaLcdPreview({ input, brightnessPct }: NovaLcdPreviewProps) {
     setKick((k) => k + 1);
   };
 
-  const chooseBacklight = (next: LcdBacklight) => {
-    setBacklight(next);
-    saveLcdBacklight(next);
-  };
-
   const pageIndex = PAGES.indexOf(out.page);
   const previewing = out.preview;
 
@@ -141,29 +135,11 @@ export function NovaLcdPreview({ input, brightnessPct }: NovaLcdPreviewProps) {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) engine.hold(false);
       }}
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-slate-200/60 pb-3">
-        <div className="min-w-0">
-          <h3 id="nova-screen-heading" className="text-base font-semibold tracking-tight text-slate-900">
-            Nova Screen
-          </h3>
-          <p className="mt-0.5 text-xs text-slate-600">Mirror of the 16x2 display, animations included</p>
-        </div>
-
-        <div role="group" aria-label="Backlight colour" className="inline-flex items-center gap-1 rounded-xl bg-slate-900/5 p-1">
-          {(Object.keys(LCD_BACKLIGHTS) as LcdBacklight[]).map((key) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={backlight === key}
-              onClick={() => chooseBacklight(key)}
-              className={`min-h-[34px] rounded-lg px-2.5 text-xs font-medium transition-colors ${
-                backlight === key ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {LCD_BACKLIGHTS[key].label}
-            </button>
-          ))}
-        </div>
+      <div className="border-b border-slate-200/60 pb-3">
+        <h3 id="nova-screen-heading" className="text-base font-semibold tracking-tight text-slate-900">
+          Nova Screen
+        </h3>
+        <p className="mt-0.5 text-xs text-slate-600">Mirror of the 16x2 display, animations included</p>
       </div>
 
       <div className="rounded-2xl bg-[#1e293b] p-2.5 shadow-inner sm:p-3">
@@ -171,7 +147,6 @@ export function NovaLcdPreview({ input, brightnessPct }: NovaLcdPreviewProps) {
           top={out.frame.top}
           bottom={out.frame.bottom}
           glyphs={out.frame.glyph}
-          backlight={backlight}
           brightnessPct={brightnessPct}
           label={`Nova screen preview: ${out.description}`}
         />

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Check, ChevronDown, Clock, Copy, Eye, EyeOff, KeyRound, RefreshCw, Wifi } from 'lucide-react';
+import { Check, ChevronDown, Clock, Eye, EyeOff, KeyRound, RefreshCw, Wifi } from 'lucide-react';
 import { fetchDeviceInfo, rotateDeviceToken } from '../services/esp32CommandBridge';
 import type { DeviceInfo, NovaDeviceStatus } from '../types/hub';
 import { formatShortClock } from '../utils/deskLogic';
+import { CopyButton } from './CopyButton';
 import { StatusDot } from './StatusDot';
+import { Collapse } from './settings/primitives';
 
 interface DevicePairingCardProps {
   novaStatus: NovaDeviceStatus;
@@ -18,11 +20,9 @@ interface CopyFieldProps {
   value: string;
   hint?: string;
   secret?: boolean;
-  copied: boolean;
-  onCopy: () => void;
 }
 
-function CopyField({ id, label, value, hint, secret = false, copied, onCopy }: CopyFieldProps) {
+function CopyField({ id, label, value, hint, secret = false }: CopyFieldProps) {
   const [revealed, setRevealed] = useState(false);
 
   return (
@@ -36,17 +36,20 @@ function CopyField({ id, label, value, hint, secret = false, copied, onCopy }: C
           readOnly
           value={value}
           type={secret && !revealed ? 'password' : 'text'}
-          onFocus={(e) => e.currentTarget.select()}
+          // On touch screens auto-select opens the native selection toolbar over the page.
+          onFocus={(e) => {
+            if (!window.matchMedia('(pointer: coarse)').matches) e.currentTarget.select();
+          }}
           autoComplete="off"
           spellCheck={false}
-          className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-white/85 bg-white/85 px-3 font-mono text-xs text-slate-900"
+          className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3 font-mono text-xs text-slate-900"
         />
         {secret && (
           <button
             type="button"
             onClick={() => setRevealed((prev) => !prev)}
             aria-label={revealed ? 'Hide token' : 'Show token'}
-            className="inline-flex min-h-[44px] w-11 shrink-0 items-center justify-center rounded-xl bg-white/80 text-slate-700 transition-colors hover:bg-white"
+            className="inline-flex min-h-[44px] w-11 shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-700 transition-colors hover:bg-slate-100"
           >
             {revealed ? (
               <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -55,18 +58,7 @@ function CopyField({ id, label, value, hint, secret = false, copied, onCopy }: C
             )}
           </button>
         )}
-        <button
-          type="button"
-          onClick={onCopy}
-          aria-label={`Copy ${label.toLowerCase()}`}
-          className="inline-flex min-h-[44px] w-11 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white transition-colors hover:bg-slate-800 active:scale-95"
-        >
-          {copied ? (
-            <Check className="h-4 w-4" aria-hidden="true" />
-          ) : (
-            <Copy className="h-4 w-4" aria-hidden="true" />
-          )}
-        </button>
+        <CopyButton value={value} label={label.toLowerCase()} />
       </div>
       {hint && <p className="text-[11px] text-slate-600">{hint}</p>}
     </div>
@@ -81,7 +73,6 @@ export function DevicePairingCard({
 }: DevicePairingCardProps) {
   const [info, setInfo] = useState<DeviceInfo | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [confirmRotate, setConfirmRotate] = useState(false);
   const [isRotating, setIsRotating] = useState(false);
   const [howToOpen, setHowToOpen] = useState<boolean | null>(null);
@@ -97,21 +88,6 @@ export function DevicePairingCard({
       cancelled = true;
     };
   }, []);
-
-  useEffect(() => {
-    if (!copiedKey) return;
-    const t = window.setTimeout(() => setCopiedKey(null), 1600);
-    return () => window.clearTimeout(t);
-  }, [copiedKey]);
-
-  const copyValue = async (key: string, value: string) => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopiedKey(key);
-    } catch {
-      // Clipboard needs a secure page; the field is selectable by hand instead.
-    }
-  };
 
   const handleRotate = async () => {
     setIsRotating(true);
@@ -189,10 +165,10 @@ export function DevicePairingCard({
         {steps.map((step) => {
           const Icon = step.icon;
           return (
-            <li key={step.id} className="flex items-center gap-3 rounded-2xl bg-white/60 px-3.5 py-3">
+            <li key={step.id} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3.5 py-3">
               <span
                 className={`relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-                  step.done ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200/70 text-slate-600'
+                  step.done ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'
                 }`}
               >
                 <Icon className="h-4 w-4" aria-hidden="true" />
@@ -229,8 +205,6 @@ export function DevicePairingCard({
                   ? 'Type this address on the Nova setup page. The Nova reaches it over the internet, so it works from any Wi-Fi.'
                   : 'No home-network address found. Connect the computer running Nova Hub to your home Wi-Fi, then refresh the page. "localhost" will not work on the Nova.'
             }
-            copied={copiedKey === 'url'}
-            onCopy={() => void copyValue('url', serverAddress)}
           />
           <CopyField
             id="nova-device-token"
@@ -238,12 +212,10 @@ export function DevicePairingCard({
             value={info.deviceToken}
             secret
             hint="Keep it private. It lets a device read your schedule and receive commands."
-            copied={copiedKey === 'token'}
-            onCopy={() => void copyValue('token', info.deviceToken)}
           />
 
           {confirmRotate ? (
-            <div role="alertdialog" aria-label="Create a new token" className="flex flex-col gap-2 rounded-2xl bg-amber-50/90 px-3.5 py-3">
+            <div role="alertdialog" aria-label="Create a new token" className="ns-pop flex flex-col gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-3">
               <p className="text-xs font-medium text-amber-900">
                 The Nova stops connecting until you enter the new token. Hold its button C for 3 seconds to open the
                 setup Wi-Fi again. Continue?
@@ -260,7 +232,7 @@ export function DevicePairingCard({
                 <button
                   type="button"
                   onClick={() => setConfirmRotate(false)}
-                  className="inline-flex min-h-[44px] items-center rounded-xl bg-white/80 px-3.5 text-xs font-semibold text-slate-800 transition-colors hover:bg-white"
+                  className="inline-flex min-h-[44px] items-center rounded-xl border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-100"
                 >
                   Cancel
                 </button>
@@ -283,7 +255,7 @@ export function DevicePairingCard({
         </p>
       )}
 
-      <div className="rounded-2xl bg-white/60">
+      <div className="rounded-2xl border border-slate-200 bg-white">
         <button
           type="button"
           onClick={() => setHowToOpen(!showHowTo)}
@@ -297,8 +269,8 @@ export function DevicePairingCard({
             aria-hidden="true"
           />
         </button>
-        {showHowTo && (
-          <div id="nova-howto-body" className="flex flex-col gap-2.5 px-3.5 pb-3.5">
+        <Collapse open={showHowTo} id="nova-howto-body">
+          <div className="flex flex-col gap-2.5 px-3.5 pb-3.5">
             <ol className="list-decimal space-y-1.5 pl-5 text-xs leading-normal text-slate-700 marker:font-semibold marker:text-slate-600">
               {howToSteps.map((text) => (
                 <li key={text}>{text}</li>
@@ -309,7 +281,7 @@ export function DevicePairingCard({
               The setup Wi-Fi opens again: continue from step 2.
             </p>
           </div>
-        )}
+        </Collapse>
       </div>
     </div>
   );

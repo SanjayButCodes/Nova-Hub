@@ -91,7 +91,8 @@ export function NovaUploadPlaneOverlay({
   const onArriveRef = useRef(onArrive);
   onArriveRef.current = onArrive;
 
-  const [geometry, setGeometry] = useState<{
+  const [geometryState, setGeometry] = useState<{
+    flightId: number;
     vw: number;
     vh: number;
     startX: number;
@@ -100,8 +101,19 @@ export function NovaUploadPlaneOverlay({
     maskId: string;
   } | null>(null);
 
+  // Geometry of an earlier flight is never drawn for a newer one (no stale or half-drawn plane).
+  const activeGeometry =
+    flight && geometryState && geometryState.flightId === flight.flightId && !disabled
+      ? geometryState
+      : null;
+
   useLayoutEffect(() => {
-    if (!flight || disabled || typeof window === 'undefined') {
+    if (
+      !flight ||
+      disabled ||
+      typeof window === 'undefined' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
       setGeometry(null);
       return;
     }
@@ -138,6 +150,7 @@ export function NovaUploadPlaneOverlay({
     });
 
     setGeometry({
+      flightId: flight.flightId,
       vw,
       vh,
       startX,
@@ -147,12 +160,24 @@ export function NovaUploadPlaneOverlay({
     });
   }, [disabled, flight]);
 
+  // A resize, rotation or backgrounded tab would leave the plane on a stale path: drop the flight.
   useEffect(() => {
-    if (!flight || !geometry) return;
-    if (disabled || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      onArriveRef.current?.();
-      return;
-    }
+    if (!activeGeometry) return;
+    const abort = () => setGeometry(null);
+    const onVisibility = () => {
+      if (document.hidden) abort();
+    };
+    window.addEventListener('resize', abort);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('resize', abort);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [activeGeometry]);
+
+  useEffect(() => {
+    if (!flight || !activeGeometry) return;
+    const geometry = activeGeometry;
 
     const pathEl = pathRef.current;
     const maskPathEl = maskPathRef.current;
@@ -244,9 +269,10 @@ export function NovaUploadPlaneOverlay({
     return () => {
       window.cancelAnimationFrame(rafId);
     };
-  }, [flight, geometry]);
+  }, [flight, activeGeometry]);
 
-  if (!flight || !geometry || disabled) return null;
+  if (!flight || !activeGeometry) return null;
+  const geometry = activeGeometry;
 
   return (
     <div

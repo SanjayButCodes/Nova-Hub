@@ -15,6 +15,7 @@ import type { SettingsSectionId } from '../utils/settingsNav';
 import { EmptyState } from './EmptyState';
 import NovaLcdMessageCard from './NovaLcdMessageCard';
 import NovaSoundsCard from './NovaSoundsCard';
+import { Switch } from './Switch';
 import { NovaLcdPreview } from './NovaLcdPreview';
 
 /** The app data the Nova screen preview is built from. */
@@ -144,35 +145,19 @@ export function Esp32PreviewCard({
               </span>
             </div>
 
-            <div className="flex items-center justify-between gap-3 rounded-2xl bg-white/60 px-3.5 py-3">
-              <span className="text-xs font-semibold text-slate-900">
+            <div className="flex min-h-[56px] items-center justify-between gap-3 rounded-2xl bg-white/60 px-3.5 py-2.5">
+              <span className="min-w-0 text-xs font-semibold text-slate-900">
                 Auto-Dim at Night &amp; Idle
               </span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={draft.autoDimEnabled}
-                aria-label="Toggle auto-dim LCD"
-                onClick={() =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    autoDimEnabled: !prev.autoDimEnabled,
-                  }))
-                }
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-colors duration-200 ${
-                  draft.autoDimEnabled ? 'bg-blue-700' : 'bg-slate-300'
-                }`}
-              >
-                <span
-                  className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-xs transition-transform duration-200 ${
-                    draft.autoDimEnabled ? 'translate-x-5' : 'translate-x-0'
-                  }`}
-                />
-              </button>
+              <Switch
+                checked={draft.autoDimEnabled}
+                label="Toggle auto-dim LCD"
+                onChange={(next) => setDraft((prev) => ({ ...prev, autoDimEnabled: next }))}
+              />
             </div>
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              <label className="flex flex-col gap-1">
+              <label className="flex min-w-0 flex-col gap-1.5">
                 <span className="text-[11px] font-medium text-slate-600">Night start</span>
                 <select
                   disabled={!draft.autoDimEnabled}
@@ -180,7 +165,7 @@ export function Esp32PreviewCard({
                   onChange={(e) =>
                     setDraft((prev) => ({ ...prev, nightDimStart: e.target.value }))
                   }
-                  className="min-h-[40px] rounded-xl border border-white/85 bg-white/85 px-2.5 font-mono text-xs text-slate-900 tabular-nums disabled:opacity-50"
+                  className="nova-select px-2.5 pr-7 tabular-nums"
                 >
                   {Array.from({ length: 48 }, (_, idx) => {
                     const hh = String(Math.floor(idx / 2)).padStart(2, '0');
@@ -195,7 +180,7 @@ export function Esp32PreviewCard({
                 </select>
               </label>
 
-              <label className="flex flex-col gap-1">
+              <label className="flex min-w-0 flex-col gap-1.5">
                 <span className="text-[11px] font-medium text-slate-600">Night end</span>
                 <select
                   disabled={!draft.autoDimEnabled}
@@ -203,7 +188,7 @@ export function Esp32PreviewCard({
                   onChange={(e) =>
                     setDraft((prev) => ({ ...prev, nightDimEnd: e.target.value }))
                   }
-                  className="min-h-[40px] rounded-xl border border-white/85 bg-white/85 px-2.5 font-mono text-xs text-slate-900 tabular-nums disabled:opacity-50"
+                  className="nova-select px-2.5 pr-7 tabular-nums"
                 >
                   {Array.from({ length: 48 }, (_, idx) => {
                     const hh = String(Math.floor(idx / 2)).padStart(2, '0');
@@ -218,7 +203,7 @@ export function Esp32PreviewCard({
                 </select>
               </label>
 
-              <label className="flex flex-col gap-1 col-span-2 sm:col-span-1">
+              <label className="col-span-2 flex min-w-0 flex-col gap-1.5 sm:col-span-1">
                 <span className="text-[11px] font-medium text-slate-600">Idle dim</span>
                 <select
                   disabled={!draft.autoDimEnabled}
@@ -229,7 +214,7 @@ export function Esp32PreviewCard({
                       idleDimSeconds: Number(e.target.value),
                     }))
                   }
-                  className="min-h-[40px] rounded-xl border border-white/85 bg-white/85 px-2.5 text-xs text-slate-900 disabled:opacity-50"
+                  className="nova-select"
                 >
                   <option value={30}>30s</option>
                   <option value={60}>60s</option>
@@ -240,7 +225,7 @@ export function Esp32PreviewCard({
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <label className="flex flex-col gap-1">
+              <label className="flex min-w-0 flex-col gap-1.5">
                 <span className="text-[11px] font-medium text-slate-600">
                   Day brightness
                 </span>
@@ -252,7 +237,7 @@ export function Esp32PreviewCard({
                       dayBrightnessPct: Number(e.target.value),
                     }))
                   }
-                  className="min-h-[40px] rounded-xl border border-white/85 bg-white/85 px-2.5 font-mono text-xs text-slate-900 tabular-nums"
+                  className="nova-select px-2.5 pr-7 tabular-nums"
                 >
                   <option value={60}>60%</option>
                   <option value={75}>75%</option>
@@ -261,7 +246,7 @@ export function Esp32PreviewCard({
                 </select>
               </label>
 
-              <label className="flex flex-col gap-1">
+              <label className="flex min-w-0 flex-col gap-1.5">
                 <span className="text-[11px] font-medium text-slate-600">
                   Night brightness
                 </span>
@@ -274,7 +259,7 @@ export function Esp32PreviewCard({
                       nightBrightnessPct: Number(e.target.value),
                     }))
                   }
-                  className="min-h-[40px] rounded-xl border border-white/85 bg-white/85 px-2.5 font-mono text-xs text-slate-900 tabular-nums disabled:opacity-50"
+                  className="nova-select px-2.5 pr-7 tabular-nums"
                 >
                   <option value={5}>5%</option>
                   <option value={15}>15%</option>
@@ -286,7 +271,7 @@ export function Esp32PreviewCard({
 
             <button
               type="submit"
-              className={`flex min-h-[42px] w-full items-center justify-center rounded-2xl px-4 text-xs font-semibold text-white transition-all active:scale-[0.99] ${
+              className={`flex min-h-[44px] w-full items-center justify-center rounded-2xl px-4 text-xs font-semibold text-white transition-[background-color,scale] duration-200 active:scale-95 ${
                 savedToast
                   ? 'bg-emerald-700 hover:bg-emerald-800'
                   : 'bg-blue-700 hover:bg-blue-800'

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState, type CSSProperties } from 'react';
 import { AlertTriangle, BellRing, X } from 'lucide-react';
 
 export interface ToastData {
@@ -16,11 +16,30 @@ interface ToastHostProps {
 
 const EXIT_MS = 200;
 
+/** Distance from the viewport bottom to just above the phone dock; null when there is no dock on screen. */
+function dockClearance(): number | null {
+  const dock = document.querySelector<HTMLElement>('[data-bottom-dock] > *');
+  if (!dock || dock.offsetParent === null) return null;
+  const rect = dock.getBoundingClientRect();
+  return rect.height === 0 ? null : Math.round(window.innerHeight - rect.top) + 12;
+}
+
 /** Shows one toast at a time; it slides in and, once dismissed or timed out, slides out before it leaves the page. */
 export function ToastHost({ toast, onDismiss }: ToastHostProps) {
   const [shown, setShown] = useState<ToastData | null>(toast);
   const [leaving, setLeaving] = useState(false);
   const [seq, setSeq] = useState(0);
+  const [clearance, setClearance] = useState<number | null>(null);
+
+  // The toast rides just above the dock (its height plus the safe area), wherever the dock ends up.
+  const visible = shown !== null;
+  useLayoutEffect(() => {
+    if (!visible) return;
+    const update = () => setClearance(dockClearance());
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, [visible]);
 
   useEffect(() => {
     if (toast) {
@@ -41,13 +60,16 @@ export function ToastHost({ toast, onDismiss }: ToastHostProps) {
   const isError = shown.tone === 'error';
 
   return (
-    <div className="pointer-events-none fixed inset-x-3 bottom-[calc(6.25rem+env(safe-area-inset-bottom))] z-50 flex justify-center md:inset-x-auto md:bottom-6 md:right-6 md:justify-end">
+    <div
+      style={clearance === null ? undefined : ({ '--toast-bottom': `${clearance}px` } as CSSProperties)}
+      className="pointer-events-none fixed inset-x-3 bottom-[var(--toast-bottom,calc(6.25rem+env(safe-area-inset-bottom)))] z-50 flex justify-center md:inset-x-auto md:bottom-6 md:right-6 md:justify-end"
+    >
       <div
         key={seq}
         role={isError ? 'alert' : 'status'}
-        className={`pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border bg-white/95 px-4 py-3 text-slate-900 shadow-lg backdrop-blur-xl ${
+        className={`pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border bg-white px-4 py-3 text-slate-900 shadow-lg ${
           leaving ? 'animate-toast-out' : 'animate-toast-in'
-        } ${isError ? 'border-red-200' : 'border-white/80'}`}
+        } ${isError ? 'border-red-200' : 'border-slate-200'}`}
       >
         {isError ? (
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" aria-hidden="true" />

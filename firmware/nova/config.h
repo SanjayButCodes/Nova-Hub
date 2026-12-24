@@ -2,17 +2,18 @@
 //
 //   ESP32 DevKit V1          Part
 //   ---------------          ----------------------------------------------
-//   GPIO13 (D13, SDA)  ----  LCD backpack SDA
-//   GPIO12 (D12, SCL)  ----  LCD backpack SCL   (GPIO12 is a boot pin, see README)
+//   GPIO25 (SDA)  ---------  LCD backpack SDA
+//   GPIO33 (SCL)  ---------  LCD backpack SCL
 //   VIN (5 V)     ---------  LCD backpack VCC       (the LCD needs 5 V)
 //   GND           ---------  LCD backpack GND
 //
-//   GPIO32  -- button A -- GND    next page (hold: previous page)
-//   GPIO33  -- button B -- GND    action    (start/pause the timer, next item)
+//   GPIO34  -- button A -- GND    next page (hold: previous page)
+//   GPIO35  -- button B -- GND    action    (start/pause the timer, next item)
+//   GPIO34 and GPIO35 have no internal pull-up: add a 10 k resistor from each to 3V3.
 //   GPIO14  -- button C -- GND    sync now  (hold 3 s: setup hotspot)
 //
 //   GPIO26  ---------------  MAX98357A BCLK
-//   GPIO25  ---------------  MAX98357A LRC
+//   GPIO32  ---------------  MAX98357A LRC
 //   GPIO27  ---------------  MAX98357A DIN
 //   5 V (VIN) or 3V3  -----  MAX98357A VIN          (5 V is louder)
 //   GND     ---------------  MAX98357A GND
@@ -23,8 +24,8 @@
 #define NOVA_FIRMWARE_VERSION "1.0"
 
 // ---- LCD (16x2 with an I2C backpack) -------------------------------------------------
-#define PIN_I2C_SDA 13
-#define PIN_I2C_SCL 12
+#define PIN_I2C_SDA 25
+#define PIN_I2C_SCL 33
 #define LCD_I2C_ADDRESS 0x27  // The Nova also tries 0x3F by itself.
 // Optional: a GPIO that switches the backlight through a transistor, so it can really dim.
 // Use -1 for the plain backpack (the backlight is then only on or off).
@@ -35,9 +36,9 @@
 #define NOVA_ANIMATIONS 1
 #endif
 
-// ---- Buttons (to GND, the ESP32's own pull-ups are used) ---------------------------------
-#define PIN_BTN_A 32
-#define PIN_BTN_B 33
+// ---- Buttons (to GND; pins 34 to 39 are input only and need an external 10 k pull-up to 3V3) ---------------------------------
+#define PIN_BTN_A 34
+#define PIN_BTN_B 35
 #define PIN_BTN_C 14
 
 // ---- Sound ---------------------------------------------------------------------------------
@@ -47,7 +48,7 @@
 #define NOVA_AUDIO NOVA_AUDIO_I2S
 
 #define PIN_I2S_BCLK 26
-#define PIN_I2S_LRC 25
+#define PIN_I2S_LRC 32
 #define PIN_I2S_DIN 27
 #define PIN_BUZZER 18
 

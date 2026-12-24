@@ -8,7 +8,7 @@ void Buttons::begin() {
   const uint8_t pins[3] = {PIN_BTN_A, PIN_BTN_B, PIN_BTN_C};
   for (int i = 0; i < 3; i++) {
     state_[i].pin = pins[i];
-    pinMode(pins[i], INPUT_PULLUP);
+    pinMode(pins[i], pins[i] >= 34 ? INPUT : INPUT_PULLUP);  // GPIO34 to 39 have no internal pull-up
   }
   delay(2);  // the pull-ups need a moment before the first read
 

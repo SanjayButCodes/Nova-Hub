@@ -12,6 +12,7 @@ import type { BriefingData, UserLocationPref } from '../types/hub';
 import { formatShortClock } from '../utils/deskLogic';
 import { describeAge } from '../utils/friendlyError';
 import { BRIEFING_REFRESH_COOLDOWN_MS, cooldownSecondsLeft } from '../utils/today';
+import { AnchoredPopover } from './AnchoredPopover';
 import { AnimatedNumber } from './AnimatedNumber';
 import { useMotionAllowed } from './motion';
 
@@ -95,7 +96,8 @@ export function BriefingCard({
   useEffect(() => {
     if (!settingsOpen) return;
     const handleOutside = (e: MouseEvent) => {
-      if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
+      const target = e.target as Element;
+      if (popoverRef.current && !popoverRef.current.contains(target) && !target.closest?.('[data-popover-portal]')) {
         setSettingsOpen(false);
       }
     };
@@ -182,9 +184,10 @@ export function BriefingCard({
             </span>
 
             {settingsOpen && (
+              <AnchoredPopover anchorRef={popoverRef} width={288}>
               <form
                 onSubmit={handleSavePrefs}
-                className="liquid-popover animate-origin-menu origin-top-left absolute left-0 top-7 z-30 w-72 rounded-2xl p-3.5 shadow-xl"
+                className="liquid-popover animate-origin-menu origin-top-left w-full rounded-2xl p-3.5"
               >
                 <div className="flex items-center justify-between gap-2">
                   <label
@@ -251,6 +254,7 @@ export function BriefingCard({
                   </button>
                 </div>
               </form>
+              </AnchoredPopover>
             )}
           </div>
         </div>

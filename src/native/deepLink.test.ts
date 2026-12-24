@@ -1,6 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseAuthDeepLink } from './deepLink';
+import { parseAuthDeepLink, parseOpenDeepLink } from './deepLink';
+
+test('reads the tab from a widget link', () => {
+  assert.equal(parseOpenDeepLink('novahub://open/tasks'), 'tasks');
+  assert.equal(parseOpenDeepLink('novahub://open/device/'), 'device');
+  assert.equal(parseOpenDeepLink('NovaHub://OPEN/Essentials?x=1'), 'essentials');
+});
+
+test('ignores widget links with an unknown tab or another host', () => {
+  assert.equal(parseOpenDeepLink('novahub://open/nope'), null);
+  assert.equal(parseOpenDeepLink('novahub://open'), null);
+  assert.equal(parseOpenDeepLink('novahub://auth?code=abc'), null);
+  assert.equal(parseOpenDeepLink('https://example.com/open/tasks'), null);
+});
 
 test('reads the one-time code', () => {
   assert.deepEqual(parseAuthDeepLink('novahub://auth?code=abc123'), { kind: 'code', code: 'abc123' });

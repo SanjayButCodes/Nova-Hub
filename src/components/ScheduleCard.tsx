@@ -158,7 +158,7 @@ export function ScheduleCard({
                 onChangeRange('date', e.target.value);
               }
             }}
-            className="bg-transparent font-mono text-xs text-slate-800 focus:outline-none tabular-nums"
+            className="nova-date font-mono text-xs text-slate-800 focus:outline-none tabular-nums"
           />
         </label>
       </div>

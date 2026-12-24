@@ -9,4 +9,38 @@
     <string name="widget_next_meeting">Next meeting</string>
     <string name="widget_no_alarm">No alarm set</string>
     <string name="widget_no_meeting">No meetings left today</string>
+    <string name="widget_open_to_sync">Open Nova Hub to sync</string>
+
+    <string name="widget_label_focus">Nova Focus</string>
+    <string name="widget_label_tasks">Nova Tasks</string>
+    <string name="widget_label_habits">Nova Habits</string>
+    <string name="widget_label_status">Nova Status</string>
+
+    <string name="widget_focus_description">Focus timer with a live countdown.</string>
+    <string name="widget_focus_focus">Focus</string>
+    <string name="widget_focus_break">Break</string>
+    <string name="widget_focus_running">Running</string>
+    <string name="widget_focus_idle">Not running</string>
+    <string name="widget_focus_over">Time\'s up</string>
+
+    <string name="widget_tasks_description">Your open tasks and the next three titles.</string>
+    <string name="widget_tasks_title">Tasks</string>
+    <string name="widget_tasks_none">All done</string>
+    <plurals name="widget_tasks_open">
+        <item quantity="one">%d open task</item>
+        <item quantity="other">%d open tasks</item>
+    </plurals>
+
+    <string name="widget_habits_description">Habits done today with a progress bar.</string>
+    <string name="widget_habits_title">Habits today</string>
+    <string name="widget_habits_none">No habits yet</string>
+
+    <string name="widget_nova_description">Whether your Nova is online, its Wi-Fi and when it was last seen.</string>
+    <string name="widget_nova_title">Nova</string>
+    <string name="widget_nova_online">Online</string>
+    <string name="widget_nova_offline">Offline</string>
+    <string name="widget_nova_wifi">Wi-Fi: %s</string>
+    <string name="widget_nova_no_wifi">Wi-Fi not connected</string>
+    <string name="widget_nova_seen">Last seen %s</string>
+    <string name="widget_nova_never_seen">Not seen yet</string>
 </resources>

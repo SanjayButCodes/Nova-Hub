@@ -14,3 +14,14 @@ export function parseAuthDeepLink(url: string): AuthDeepLink | null {
   const warning = params.get('warning');
   return warning ? { kind: 'code', code, warning: warning.slice(0, 64) } : { kind: 'code', code };
 }
+
+export const OPEN_TABS = ['overview', 'schedule', 'tasks', 'essentials', 'connectivity', 'device'] as const;
+export type OpenTab = (typeof OPEN_TABS)[number];
+
+/** Reads `novahub://open/<tab>` (used by the home-screen widgets); unknown tabs and other links give null. */
+export function parseOpenDeepLink(url: string): OpenTab | null {
+  const match = /^novahub:\/\/open\/([a-z]+)\/?(?:[?#].*)?$/i.exec(url.trim());
+  if (!match) return null;
+  const tab = match[1].toLowerCase();
+  return (OPEN_TABS as readonly string[]).includes(tab) ? (tab as OpenTab) : null;
+}
