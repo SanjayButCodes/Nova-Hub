@@ -80,6 +80,14 @@ void parseConfig(JsonObjectConst c, HardwareConfig& out) {
   out.nightBrightnessPct = clampInt(num(c["nightBrightnessPct"], out.nightBrightnessPct), 5, 60);
   out.defaultTone = toneFromName(str(c["defaultTone"]), out.defaultTone);
   out.maxVolumePct = clampInt(num(c["maxVolumePct"], out.maxVolumePct), 20, 100);
+  out.soundEnabled = flag(c["soundEnabled"], out.soundEnabled);
+  out.soundClicks = flag(c["soundClicks"], out.soundClicks);
+  out.soundMessages = flag(c["soundMessages"], out.soundMessages);
+  out.soundReminders = flag(c["soundReminders"], out.soundReminders);
+  out.soundFocus = flag(c["soundFocus"], out.soundFocus);
+  out.reminderLeadMinutes = clampInt(num(c["reminderLeadMinutes"], out.reminderLeadMinutes), 1, 30);
+  out.soundVolumePct = clampInt(num(c["soundVolumePct"], out.soundVolumePct), 10, 100);
+  out.focusVolumePct = clampInt(num(c["focusVolumePct"], out.focusVolumePct), 5, 100);
 }
 
 void parseSnapshot(JsonObjectConst s, Snapshot& out) {
@@ -283,6 +291,14 @@ std::string configToJson(const HardwareConfig& c) {
   doc["nightBrightnessPct"] = c.nightBrightnessPct;
   doc["defaultTone"] = toneName(c.defaultTone);
   doc["maxVolumePct"] = c.maxVolumePct;
+  doc["soundEnabled"] = c.soundEnabled;
+  doc["soundClicks"] = c.soundClicks;
+  doc["soundMessages"] = c.soundMessages;
+  doc["soundReminders"] = c.soundReminders;
+  doc["soundFocus"] = c.soundFocus;
+  doc["reminderLeadMinutes"] = c.reminderLeadMinutes;
+  doc["soundVolumePct"] = c.soundVolumePct;
+  doc["focusVolumePct"] = c.focusVolumePct;
   std::string out;
   serializeJson(doc, out);
   return out;

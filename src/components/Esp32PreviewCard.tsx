@@ -14,6 +14,7 @@ import type { LcdPreviewInput } from '../utils/lcdPreview';
 import type { SettingsSectionId } from '../utils/settingsNav';
 import { EmptyState } from './EmptyState';
 import NovaLcdMessageCard from './NovaLcdMessageCard';
+import NovaSoundsCard from './NovaSoundsCard';
 import { NovaLcdPreview } from './NovaLcdPreview';
 
 /** The app data the Nova screen preview is built from. */
@@ -126,6 +127,7 @@ export function Esp32PreviewCard({
           )}
           <NovaLcdPreview input={lcdInput} brightnessPct={effectiveBrightness} />
           <NovaLcdMessageCard onSend={onSendLcdMessage} online={novaStatus.isOnline} />
+          <NovaSoundsCard config={esp32Config} onSave={onSaveEsp32Config} />
           <form
             onSubmit={handleSaveConfig}
             className="liquid-glass animate-card-in animate-delay-1 flex flex-col gap-4 rounded-3xl p-5"

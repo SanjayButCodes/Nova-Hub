@@ -41,6 +41,7 @@ constexpr int kCatchUpAfterBootMinutes = 10;   // the clock only now became vali
 constexpr int kCatchUpAfterJumpMinutes = 60;   // the local minute jumped forward by up to this much (daylight saving)
 constexpr int kRingMinBrightnessPct = 60;
 constexpr int kChimeMaxVolumePct = 70;
+constexpr uint32_t kReminderCheckEveryMs = 5000;
 constexpr size_t kMinWifiPasswordLength = 8;
 constexpr size_t kMaxSsidBytes = 32;
 constexpr size_t kMaxWifiPasswordBytes = 64;
@@ -238,7 +239,9 @@ void App::loop() {
   handleSnapshot();
   updateStatus();
   checkAlarms();
+  checkReminders();
   updateTimer();
+  updateFocusNoise();
   updateModes();
   updateFirmware();
   confirmImageWhenProven();
@@ -281,6 +284,14 @@ void App::onButton(const ButtonEvent& event) {
   const bool onlyWakes = wakeOnly_ && event.press == Press::Short;
   wakeOnly_ = false;
   ui_.touch(millis());
+
+  // A click for every press that does something, a different pitch for each button.
+  if (!onlyWakes) {
+    if (event.press != Press::Short) cue(nova::Tone::Confirm, config_.soundClicks);
+    else if (event.button == Button::A) cue(nova::Tone::ClickA, config_.soundClicks);
+    else if (event.button == Button::B) cue(nova::Tone::ClickB, config_.soundClicks);
+    else cue(nova::Tone::ClickC, config_.soundClicks);
+  }
 
   const bool busy = ringer_.ringing() || mode_ != Mode::Normal;
   if (ringer_.ringing()) onRingingButton(event);
@@ -510,6 +521,7 @@ void App::showLcdMessage(const nova::Command& cmd) {
   showNotice(top, bottom, static_cast<uint32_t>(clampInt(cmd.lcdSeconds, 2, 60)) * 1000u);
   lcdMessageOn_ = true;
   lcd_.setBrightness(100);
+  cue(nova::Tone::Ping, config_.soundMessages);
 }
 
 // ---- Firmware update -----------------------------------------------------------------
@@ -768,7 +780,7 @@ void App::updateTimer() {
 
   // tick() has already moved on to the next phase.
   const bool focusEnded = pomodoro_.phase() == nova::Pomodoro::Phase::Break;
-  const bool silent = ringer_.ringing() || mode_ == Mode::Bluetooth;  // the chime would replace the alarm or queue up
+  const bool silent = ringer_.ringing() || mode_ == Mode::Bluetooth || !config_.soundEnabled;  // the chime would replace the alarm or queue up
   if (!silent) audio_.playOnce(nova::Tone::Chime, std::min(config_.maxVolumePct, kChimeMaxVolumePct));
   net_.reportEvent("POMODORO_PHASE_DONE");
   ui_.gotoPage(nova::Page::Timer, millis());
@@ -781,6 +793,38 @@ void App::updateTimer() {
 }
 
 // ---- Modes ---------------------------------------------------------------------------
+
+// Quiet noise while the focus timer runs, as long as nothing else needs the speaker.
+void App::updateFocusNoise() {
+  const bool wanted = config_.soundEnabled && config_.soundFocus && pomodoro_.running() &&
+                      pomodoro_.phase() == nova::Pomodoro::Phase::Focus && !ringer_.ringing() &&
+                      mode_ == Mode::Normal && otaStage_ == OtaStage::Idle;
+  const int level = wanted ? config_.focusVolumePct : 0;
+  if (level == noiseLevelSent_) return;
+  noiseLevelSent_ = level;
+  audio_.setBackgroundNoise(level);
+}
+
+// A chime and a note on the screen a few minutes before a meeting starts.
+void App::checkReminders() {
+  if (!config_.soundReminders || !haveSnapshot_ || mode_ != Mode::Normal || ringer_.ringing() ||
+      otaStage_ != OtaStage::Idle || !everyMs(lastReminderCheckMs_, kReminderCheckEveryMs)) {
+    return;
+  }
+  nova::ClockTime clock;
+  if (!nclock::now(clock) || !nova::snapshotIsFromToday(snapshot_, clock)) return;
+  const int index = reminders_.due(snapshot_.events, clock.minuteOfDay(), config_.reminderLeadMinutes, nova::dateKey(clock));
+  if (index < 0) return;
+  const nova::EventItem& event = snapshot_.events[static_cast<size_t>(index)];
+  cue(nova::Tone::Reminder, true);
+  showNotice("IN " + std::to_string(event.startMin - clock.minuteOfDay()) + " MIN", event.title, 6000);
+}
+
+// The sound settings decide: soundEnabled mutes every cue, and an alarm is never cut short by one.
+void App::cue(nova::Tone tone, bool wanted) {
+  if (!wanted || !config_.soundEnabled || ringer_.ringing() || audio_.playing()) return;
+  audio_.playOnce(tone, std::min(config_.soundVolumePct, config_.maxVolumePct));
+}
 
 void App::updateModes() {
   if (mode_ == Mode::Hotspot) watchHotspot();

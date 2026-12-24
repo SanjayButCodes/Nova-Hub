@@ -9,6 +9,7 @@ constexpr float kTwoPi = 6.28318530718f;
 constexpr int kTableBits = 10;
 constexpr int kTableSize = 1 << kTableBits;
 constexpr float kMaxVolume = 0.6f;  // headroom so the amplifier does not clip
+constexpr float kNoiseTopGain = 0.5f;  // the background noise at 100 percent, about 19 dB below full scale
 
 const int16_t* sineTable() {
   static int16_t table[kTableSize];
@@ -43,6 +44,22 @@ const ToneStep kClassic[] = {
     {1800, 1800, 100, 0}, {0, 0, 100, 0}, {1800, 1800, 100, 0}, {0, 0, 700, 0},
 };
 
+// Short cues the Nova plays by itself. Each button has its own pitch.
+const ToneStep kClickA[] = {{1300, 1300, 24, 0}};
+const ToneStep kClickB[] = {{1700, 1700, 24, 0}};
+const ToneStep kClickC[] = {{2200, 2200, 24, 0}};
+const ToneStep kConfirm[] = {{1200, 1200, 45, 0}, {0, 0, 12, 0}, {1800, 1800, 70, kToneDecay}};
+// G6 2093 is the top of the alarm chime, so these stay lower: G5 784, B5 988, D6 1175.
+const ToneStep kPing[] = {
+    {1568, 1568, 110, kToneDecay | kToneHarmonic},
+    {2093, 2093, 300, kToneDecay | kToneHarmonic},
+};
+const ToneStep kReminder[] = {
+    {784, 784, 170, kToneDecay | kToneHarmonic},
+    {988, 988, 170, kToneDecay | kToneHarmonic},
+    {1175, 1175, 420, kToneDecay | kToneHarmonic},
+};
+
 template <size_t N>
 const ToneStep* use(const ToneStep (&steps)[N], size_t& count) {
   count = N;
@@ -57,6 +74,12 @@ const ToneStep* tonePattern(Tone tone, size_t& count) {
     case Tone::Pulse: return use(kPulse, count);
     case Tone::Birds: return use(kBirds, count);
     case Tone::Classic: return use(kClassic, count);
+    case Tone::ClickA: return use(kClickA, count);
+    case Tone::ClickB: return use(kClickB, count);
+    case Tone::ClickC: return use(kClickC, count);
+    case Tone::Confirm: return use(kConfirm, count);
+    case Tone::Ping: return use(kPing, count);
+    case Tone::Reminder: return use(kReminder, count);
     case Tone::Chime: break;
   }
   return use(kChime, count);
@@ -154,6 +177,28 @@ void ToneGenerator::render(int16_t* out, size_t frames) {
     if (++stepPos_ >= stepLen_ && !finished_) {
       if (!nextStep()) finished_ = true;
     }
+  }
+}
+
+void NoiseGenerator::setLevel(int pct) {
+  const int clamped = pct < 0 ? 0 : (pct > 100 ? 100 : pct);
+  target_ = kNoiseTopGain * static_cast<float>(clamped) / 100.0f;
+}
+
+void NoiseGenerator::mixInto(int16_t* io, size_t frames, uint32_t sampleRate) {
+  const float smooth = 1.0f / (0.4f * static_cast<float>(sampleRate));  // about 0.4 s to follow a new level
+  for (size_t i = 0; i < frames; i++) {
+    gain_ += (target_ - gain_) * smooth;
+    if (target_ == 0.0f && gain_ < 0.0002f) gain_ = 0.0f;  // fully faded out: stop here, no endless tail
+    if (gain_ == 0.0f) continue;
+
+    rng_ = rng_ * 1664525u + 1013904223u;
+    const float white = static_cast<float>(static_cast<int32_t>(rng_) >> 8) / 8388608.0f;  // -1 to 1
+    brown_ = (brown_ + 0.02f * white) / 1.02f;                                            // soft rumble: noise that is mostly low
+    const float sample = (brown_ * 4.0f + white * 0.04f) * gain_;
+
+    int mixed = io[i] + static_cast<int>(sample * 32767.0f);
+    io[i] = static_cast<int16_t>(mixed > 32767 ? 32767 : (mixed < -32768 ? -32768 : mixed));
   }
 }
 

@@ -931,6 +931,7 @@ static void test_pomodoro_end() {
   // no chime over a ringing alarm
   resetWorld();
   w.focus = 1;
+  w.storedConfig.soundClicks = false;  // the press that starts the timer would click
   boot();
   run(300);
   tap(kB);
@@ -2849,6 +2850,253 @@ static void test_image_confirmation() {
   CHECK_EQ(w.confirms, 1);
 }
 
+// ---- Sounds besides the alarms: clicks, message ping, meeting reminder, focus noise ---------------------------
+
+static void bootQuiet() {
+  w.storedConfig.autoDimEnabled = false;  // otherwise the first press after a quiet minute only wakes the display
+  boot();
+  run(300);
+}
+
+static void test_sounds_clicks() {
+  std::cout << "sounds: button clicks\n";
+  resetWorld();
+  bootQuiet();
+  tap(kA);
+  tap(kB);
+  tap(kC);
+  CHECK_EQ(count(w.audio, "once click-a vol=40"), 1);
+  CHECK_EQ(count(w.audio, "once click-b vol=40"), 1);
+  CHECK_EQ(count(w.audio, "once click-c vol=40"), 1);
+  hold(kA, 800);  // a long press confirms instead
+  CHECK_EQ(count(w.audio, "once confirm vol=40"), 1);
+
+  // The alarm volume limit also caps the clicks.
+  resetWorld();
+  w.storedConfig.maxVolumePct = 20;
+  w.storedConfig.soundVolumePct = 60;
+  bootQuiet();
+  tap(kA);
+  CHECK_EQ(count(w.audio, "once click-a vol=20"), 1);
+
+  // Each switch turns them off.
+  resetWorld();
+  w.storedConfig.soundClicks = false;
+  bootQuiet();
+  tap(kA);
+  tap(kB);
+  CHECK_EQ(countPrefix(w.audio, "once"), 0);
+  resetWorld();
+  w.storedConfig.soundEnabled = false;
+  bootQuiet();
+  tap(kA);
+  tap(kC);
+  CHECK_EQ(countPrefix(w.audio, "once"), 0);
+
+  // A press that only wakes the dimmed display does nothing, so it does not click either.
+  resetWorld();
+  w.storedConfig.autoDimEnabled = true;
+  w.storedConfig.idleDimSeconds = 10;
+  boot();
+  run(30000);
+  tap(kA);
+  CHECK_EQ(countPrefix(w.audio, "once"), 0);
+  tap(kA);
+  CHECK_EQ(count(w.audio, "once click-a vol=40"), 1);
+}
+
+static void test_sounds_message() {
+  std::cout << "sounds: message ping\n";
+  resetWorld();
+  bootQuiet();
+  w.commands.push_back(lcdCmd("m1", "HELLO", "THERE", 5));
+  run(100);
+  CHECK_EQ(w.acks.back(), "m1");
+  CHECK_EQ(count(w.audio, "once ping vol=40"), 1);
+
+  resetWorld();
+  w.storedConfig.soundMessages = false;
+  bootQuiet();
+  w.commands.push_back(lcdCmd("m1", "HELLO", "THERE", 5));
+  run(100);
+  CHECK_EQ(w.acks.back(), "m1");
+  CHECK_EQ(countPrefix(w.audio, "once"), 0);
+
+  resetWorld();
+  w.storedConfig.soundEnabled = false;
+  bootQuiet();
+  w.commands.push_back(lcdCmd("m1", "HELLO", "THERE", 5));
+  run(100);
+  CHECK_EQ(countPrefix(w.audio, "once"), 0);
+}
+
+// The fixture's snapshot is for 2026-12-23, with its own events replaced by these.
+static void giveMeetings() {
+  nova::SyncResponse reply = fixture();
+  w.snapshot = reply.snapshot;
+  nova::EventItem holiday;
+  holiday.allDay = true;
+  holiday.title = "HOLIDAY";
+  nova::EventItem standup;
+  standup.startMin = 10 * 60;
+  standup.endMin = 10 * 60 + 30;
+  standup.title = "STANDUP";
+  w.snapshot.events = {holiday, standup};
+  w.snapshot.hasUtcOffset = false;  // the test sets the clock as the local time
+  w.haveSnapshot = true;
+  w.snapshotVersion = 1;
+}
+
+static void test_sounds_reminder() {
+  std::cout << "sounds: meeting reminder\n";
+  resetWorld();
+  bootQuiet();
+  giveMeetings();
+  setClock(2026, 12, 23, 9, 53, 0);
+  run(8000);
+  CHECK_EQ(countPrefix(w.audio, "once"), 0);  // 7 minutes away, the reminder is 5 minutes ahead
+  setClock(2026, 12, 23, 9, 55, 0);
+  run(5200);
+  CHECK_EQ(count(w.audio, "once reminder vol=40"), 1);
+  CHECK_EQ(w.row[0], "IN 5 MIN");
+  CHECK_EQ(w.row[1], "STANDUP");
+  run(240000);  // once only, also when the same schedule comes again
+  w.snapshotVersion = 2;
+  run(8000);
+  CHECK_EQ(count(w.audio, "once reminder vol=40"), 1);
+
+  // The lead time is a setting.
+  resetWorld();
+  w.storedConfig.reminderLeadMinutes = 10;
+  bootQuiet();
+  giveMeetings();
+  w.snapshot.config.reminderLeadMinutes = 10;
+  setClock(2026, 12, 23, 9, 50, 0);
+  run(5200);
+  CHECK_EQ(count(w.audio, "once reminder vol=40"), 1);
+  CHECK_EQ(w.row[0], "IN 10 MIN");
+
+  // Off: no sound and no note.
+  resetWorld();
+  bootQuiet();
+  giveMeetings();
+  w.snapshot.config.soundReminders = false;
+  setClock(2026, 12, 23, 9, 56, 0);
+  run(8000);
+  CHECK_EQ(countPrefix(w.audio, "once"), 0);
+  CHECK(w.row[0] != "IN 4 MIN");
+
+  // Muted: the note on the screen stays, the sound does not.
+  resetWorld();
+  bootQuiet();
+  giveMeetings();
+  w.snapshot.config.soundEnabled = false;
+  setClock(2026, 12, 23, 9, 56, 0);
+  run(5200);
+  CHECK_EQ(countPrefix(w.audio, "once"), 0);
+  CHECK_EQ(w.row[0], "IN 4 MIN");
+
+  // A schedule from another day is not announced.
+  resetWorld();
+  bootQuiet();
+  giveMeetings();
+  setClock(2026, 12, 24, 9, 56, 0);
+  run(8000);
+  CHECK_EQ(countPrefix(w.audio, "once"), 0);
+
+  // Nothing over a ringing alarm.
+  resetWorld();
+  bootQuiet();
+  giveMeetings();
+  w.snapshot.alarms.clear();
+  w.snapshot.alarms.push_back(makeAlarm("a1", "Wake up", 9, 50));
+  setClock(2026, 12, 23, 9, 49, 55);
+  run(8000);
+  CHECK(app->ringer_.ringing());
+  setClock(2026, 12, 23, 9, 55, 0);
+  run(8000);
+  CHECK(app->ringer_.ringing());
+  CHECK_EQ(countPrefix(w.audio, "once"), 0);
+}
+
+static void test_sounds_focus_noise() {
+  std::cout << "sounds: focus noise\n";
+  resetWorld();
+  w.storedConfig.soundClicks = false;
+  bootQuiet();
+  CHECK_EQ(count(w.audio, "noise 30"), 0);
+  tap(kB);  // start the focus timer
+  run(200);
+  CHECK(app->pomodoro_.running());
+  CHECK_EQ(count(w.audio, "noise 30"), 1);
+  tap(kB);  // pause
+  run(200);
+  CHECK_EQ(w.audio.back(), "noise 0");
+  tap(kB);
+  run(200);
+  CHECK_EQ(w.audio.back(), "noise 30");
+
+  // An alarm takes over the speaker, and the noise comes back after it.
+  nova::Command trigger = cmd("t1", nova::CommandType::AlarmTrigger);
+  trigger.alarmId = "z";
+  trigger.test = true;
+  w.commands.push_back(trigger);
+  run(300);
+  CHECK(app->ringer_.ringing());
+  CHECK_EQ(countPrefix(w.audio, "alarm "), 1);
+  CHECK_EQ(count(w.audio, "noise 0"), 2);
+  hold(kA, 80);
+  run(300);
+  CHECK(!app->ringer_.ringing());
+  CHECK_EQ(w.audio.back(), "noise 30");
+
+  // A break is quiet.
+  resetWorld();
+  w.focus = 1;
+  w.brk = 1;
+  w.storedConfig.soundClicks = false;
+  bootQuiet();
+  tap(kB);
+  run(61000);
+  CHECK(app->pomodoro_.phase() == nova::Pomodoro::Phase::Break);
+  CHECK_EQ(count(w.audio, "noise 0"), 1);
+  CHECK_EQ(count(w.audio, "once chime vol=70"), 1);
+
+  // Level and switches.
+  resetWorld();
+  w.storedConfig.soundClicks = false;
+  w.storedConfig.focusVolumePct = 55;
+  bootQuiet();
+  tap(kB);
+  run(200);
+  CHECK_EQ(count(w.audio, "noise 55"), 1);
+  resetWorld();
+  w.storedConfig.soundClicks = false;
+  w.storedConfig.soundFocus = false;
+  bootQuiet();
+  tap(kB);
+  run(200);
+  CHECK(app->pomodoro_.running());
+  CHECK_EQ(countPrefix(w.audio, "noise"), 0);
+  resetWorld();
+  w.storedConfig.soundClicks = false;
+  w.storedConfig.soundEnabled = false;
+  bootQuiet();
+  tap(kB);
+  run(200);
+  CHECK_EQ(countPrefix(w.audio, "noise"), 0);
+
+  // The timer-end chime is muted too.
+  resetWorld();
+  w.focus = 1;
+  w.storedConfig.soundEnabled = false;
+  bootQuiet();
+  tap(kB);
+  run(61000);
+  CHECK_EQ(countPrefix(w.audio, "once"), 0);
+  CHECK_EQ(count(w.events, "POMODORO_PHASE_DONE"), 1);
+}
+
 int main(int argc, char** argv) {
   std::cout << std::unitbuf;  // a crash must not swallow the output so far
   if (argc > 1) g_startMs = static_cast<uint32_t>(std::stoull(argv[1]));
@@ -2904,6 +3152,10 @@ int main(int argc, char** argv) {
   test_firmware_update_waits_for_network();
   test_firmware_update_alarm_wins();
   test_image_confirmation();
+  test_sounds_clicks();
+  test_sounds_message();
+  test_sounds_reminder();
+  test_sounds_focus_noise();
   checkDisplayRules();
   std::cout << g_checks << " checks, " << g_failed << " failed\n";
   return g_failed == 0 ? 0 : 1;

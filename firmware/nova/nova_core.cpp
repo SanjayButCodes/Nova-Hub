@@ -25,6 +25,12 @@ const char* toneName(Tone tone) {
     case Tone::Pulse: return "pulse";
     case Tone::Birds: return "birds";
     case Tone::Classic: return "classic";
+    case Tone::ClickA: return "click-a";
+    case Tone::ClickB: return "click-b";
+    case Tone::ClickC: return "click-c";
+    case Tone::Confirm: return "confirm";
+    case Tone::Ping: return "ping";
+    case Tone::Reminder: return "reminder";
   }
   return "chime";
 }
@@ -533,6 +539,23 @@ std::vector<Lines> briefingPages(const ScreenContext& ctx) {
     pages.push_back({lines[i], i + 1 < lines.size() ? lines[i + 1] : ""});
   }
   return pages;
+}
+
+int ReminderTracker::due(const std::vector<EventItem>& events, int nowMinute, int leadMinutes, const std::string& dateKey) {
+  if (dateKey != dateKey_) {
+    dateKey_ = dateKey;
+    done_.clear();
+  }
+  for (size_t i = 0; i < events.size(); i++) {
+    const EventItem& e = events[i];
+    const int away = e.startMin - nowMinute;
+    if (e.allDay || away < 1 || away > leadMinutes) continue;
+    const std::string key = std::to_string(e.startMin) + "|" + e.title;
+    if (std::find(done_.begin(), done_.end(), key) != done_.end()) continue;
+    done_.push_back(key);
+    return static_cast<int>(i);
+  }
+  return -1;
 }
 
 }  // namespace nova

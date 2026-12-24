@@ -308,6 +308,10 @@ export function saveHotspotConfigMeta(config: HotspotConfig): void {
   });
 }
 
+function savedNumber(value: unknown, min: number, max: number, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.max(min, Math.min(max, Math.round(value))) : fallback;
+}
+
 export function loadEsp32Config(): Esp32HardwareConfig {
   const defaults = getDefaultEsp32Config();
   const saved = safeReadJson<Partial<Esp32HardwareConfig>>(
@@ -371,6 +375,14 @@ export function loadEsp32Config(): Esp32HardwareConfig {
       typeof saved.maxVolumePct === 'number' && Number.isFinite(saved.maxVolumePct)
         ? Math.max(20, Math.min(100, Math.round(saved.maxVolumePct)))
         : defaults.maxVolumePct,
+    soundEnabled: typeof saved.soundEnabled === 'boolean' ? saved.soundEnabled : defaults.soundEnabled,
+    soundClicks: typeof saved.soundClicks === 'boolean' ? saved.soundClicks : defaults.soundClicks,
+    soundMessages: typeof saved.soundMessages === 'boolean' ? saved.soundMessages : defaults.soundMessages,
+    soundReminders: typeof saved.soundReminders === 'boolean' ? saved.soundReminders : defaults.soundReminders,
+    soundFocus: typeof saved.soundFocus === 'boolean' ? saved.soundFocus : defaults.soundFocus,
+    reminderLeadMinutes: savedNumber(saved.reminderLeadMinutes, 1, 30, defaults.reminderLeadMinutes),
+    soundVolumePct: savedNumber(saved.soundVolumePct, 10, 100, defaults.soundVolumePct),
+    focusVolumePct: savedNumber(saved.focusVolumePct, 5, 100, defaults.focusVolumePct),
   };
 }
 

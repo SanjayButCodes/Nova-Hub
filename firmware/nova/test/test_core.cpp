@@ -666,6 +666,202 @@ static void testJsonHelpers() {
   CHECK_EQ(wild.snapshot.config.nightDimStartMin, 22 * 60);
 }
 
+// ---- Short cues, background noise, meeting reminders and the sound settings --------------------------------
+
+static void testCues() {
+  const uint32_t rate = 22050;
+  const Tone cues[] = {Tone::ClickA, Tone::ClickB, Tone::ClickC, Tone::Confirm, Tone::Ping, Tone::Reminder};
+  uint32_t clickMs[3] = {0, 0, 0};
+  for (Tone tone : cues) {
+    size_t count = 0;
+    const ToneStep* steps = tonePattern(tone, count);
+    CHECK(count >= 1);
+    uint32_t totalMs = 0;
+    uint16_t firstHz = 0;
+    for (size_t i = 0; i < count; i++) {
+      totalMs += steps[i].ms;
+      if (!firstHz) firstHz = steps[i].startHz;
+    }
+    CHECK(std::string(toneName(tone)) != "chime");  // every cue has a name of its own
+    if (tone == Tone::ClickA) clickMs[0] = totalMs;
+    if (tone == Tone::ClickB) clickMs[1] = totalMs;
+    if (tone == Tone::ClickC) clickMs[2] = totalMs;
+
+    ToneGenerator g;
+    g.start(tone, 0, 100, false, rate);
+    const size_t frames = static_cast<size_t>(totalMs) * rate / 1000;
+    std::vector<int16_t> buf(frames + 2000, 1);
+    g.render(buf.data(), buf.size());
+    int peak = 0;
+    for (size_t i = 0; i < frames; i++) peak = std::max(peak, std::abs(static_cast<int>(buf[i])));
+    CHECK(peak > 3000);
+    CHECK(peak <= static_cast<int>(32767 * 0.6) + 2);
+    CHECK(g.finished());
+    CHECK_EQ(static_cast<int>(buf[0]), 0);  // no pop at the start
+    for (size_t i = frames + 100; i < buf.size(); i++) CHECK_EQ(static_cast<int>(buf[i]), 0);
+  }
+  // A click is a tick, not a beep, and each button sounds different.
+  for (uint32_t ms : clickMs) CHECK(ms <= 40);
+  size_t n = 0;
+  const uint16_t hzA = tonePattern(Tone::ClickA, n)->startHz;
+  const uint16_t hzB = tonePattern(Tone::ClickB, n)->startHz;
+  const uint16_t hzC = tonePattern(Tone::ClickC, n)->startHz;
+  CHECK(hzA < hzB);
+  CHECK(hzB < hzC);
+  // Only the five alarm sounds can be picked by name.
+  CHECK(toneFromName("click-a", Tone::Bell) == Tone::Bell);
+  CHECK(toneFromName("ping", Tone::Bell) == Tone::Bell);
+}
+
+static void testNoise() {
+  const uint32_t rate = 22050;
+  NoiseGenerator quiet;
+  std::vector<int16_t> buf(rate, 7);
+  quiet.mixInto(buf.data(), buf.size(), rate);
+  for (int16_t s : buf) CHECK_EQ(static_cast<int>(s), 7);  // off: the buffer is left alone
+  CHECK(!quiet.active());
+
+  NoiseGenerator noise;
+  noise.setLevel(50);
+  CHECK(noise.active());
+  std::vector<int16_t> fadeIn(rate * 4, 0);
+  noise.mixInto(fadeIn.data(), fadeIn.size(), rate);
+  const double early = rms(fadeIn, 0, rate / 20);                 // the first 50 ms: still fading in
+  const double steady = rms(fadeIn, rate * 3, rate * 4);          // after 3 s
+  CHECK(steady > 500);
+  CHECK(steady < 9000);                                           // a background, not a roar
+  CHECK(early < steady / 4);
+  int peak = 0;
+  double sum = 0;
+  for (size_t i = rate * 3; i < fadeIn.size(); i++) {
+    peak = std::max(peak, std::abs(static_cast<int>(fadeIn[i])));
+    sum += fadeIn[i];
+  }
+  CHECK(peak < 26000);
+  CHECK(std::fabs(sum / static_cast<double>(rate)) < 2500);       // no steady offset (DC) that would push the speaker
+
+  // A higher level is louder.
+  NoiseGenerator loud;
+  loud.setLevel(100);
+  std::vector<int16_t> loudBuf(rate * 4, 0);
+  loud.mixInto(loudBuf.data(), loudBuf.size(), rate);
+  CHECK(rms(loudBuf, rate * 3, rate * 4) > steady * 1.5);
+
+  // The same settings make the same sound.
+  NoiseGenerator again;
+  again.setLevel(50);
+  std::vector<int16_t> copy(rate * 4, 0);
+  again.mixInto(copy.data(), copy.size(), rate);
+  CHECK(copy == fadeIn);
+
+  // Level 0 fades out and then stops by itself.
+  noise.setLevel(0);
+  CHECK(noise.active());  // still fading
+  std::vector<int16_t> fadeOut(rate * 6, 0);
+  noise.mixInto(fadeOut.data(), fadeOut.size(), rate);
+  CHECK(!noise.active());
+  CHECK(rms(fadeOut, rate * 5, rate * 6) < 1.0);
+
+  // Mixed on top of a sound it never wraps around.
+  NoiseGenerator top;
+  top.setLevel(100);
+  std::vector<int16_t> hot(rate * 4, 32767);
+  top.mixInto(hot.data(), hot.size(), rate);
+  std::vector<int16_t> cold(rate * 4, -32768);
+  NoiseGenerator bottom;
+  bottom.setLevel(100);
+  bottom.mixInto(cold.data(), cold.size(), rate);
+  for (int16_t s : hot) CHECK(s >= 10000);  // no wrap-around to the other side
+  for (int16_t s : cold) CHECK(s <= -10000);
+}
+
+static EventItem meeting(int startMin, const char* title, bool allDay = false) {
+  EventItem e;
+  e.startMin = startMin;
+  e.endMin = startMin + 30;
+  e.title = title;
+  e.allDay = allDay;
+  return e;
+}
+
+static void testReminders() {
+  const std::vector<EventItem> day = {meeting(0, "HOLIDAY", true), meeting(10 * 60, "STANDUP"), meeting(10 * 60, "STANDUP"),
+                                      meeting(12 * 60 + 30, "LUNCH")};
+  ReminderTracker r;
+  CHECK_EQ(r.due(day, 9 * 60 + 40, 5, "2026-12-23"), -1);  // 20 minutes away
+  CHECK_EQ(r.due(day, 9 * 60 + 54, 5, "2026-12-23"), -1);  // 6 minutes away
+  CHECK_EQ(r.due(day, 9 * 60 + 55, 5, "2026-12-23"), 1);   // 5 minutes away
+  CHECK_EQ(r.due(day, 9 * 60 + 55, 5, "2026-12-23"), -1);  // once only (the twin entry has the same time and title)
+  CHECK_EQ(r.due(day, 9 * 60 + 58, 5, "2026-12-23"), -1);
+  CHECK_EQ(r.due(day, 10 * 60, 5, "2026-12-23"), -1);      // it is starting now: too late for a reminder
+  CHECK_EQ(r.due(day, 12 * 60 + 25, 5, "2026-12-23"), 3);  // the next one
+
+  // The lead time decides.
+  ReminderTracker early;
+  CHECK_EQ(early.due(day, 9 * 60 + 45, 10, "d"), -1);
+  CHECK_EQ(early.due(day, 9 * 60 + 50, 10, "d"), 1);
+  ReminderTracker minute;
+  CHECK_EQ(minute.due(day, 9 * 60 + 59, 1, "d"), 1);
+
+  // An all-day event is never announced, and a new day starts again.
+  ReminderTracker allDay;
+  CHECK_EQ(allDay.due({meeting(10, "ALL DAY", true)}, 5, 30, "d"), -1);
+  ReminderTracker next;
+  CHECK_EQ(next.due(day, 9 * 60 + 55, 5, "2026-12-23"), 1);
+  CHECK_EQ(next.due(day, 9 * 60 + 55, 5, "2026-12-23"), -1);
+  CHECK_EQ(next.due(day, 9 * 60 + 55, 5, "2026-12-24"), 1);
+
+  // Two different meetings at the same time are both announced, one after the other.
+  const std::vector<EventItem> clash = {meeting(10 * 60, "A"), meeting(10 * 60, "B")};
+  ReminderTracker both;
+  CHECK_EQ(both.due(clash, 9 * 60 + 56, 5, "d"), 0);
+  CHECK_EQ(both.due(clash, 9 * 60 + 56, 5, "d"), 1);
+  CHECK_EQ(both.due(clash, 9 * 60 + 56, 5, "d"), -1);
+}
+
+static void testSoundSettings() {
+  const HardwareConfig defaults;
+  CHECK(defaults.soundEnabled && defaults.soundClicks && defaults.soundMessages && defaults.soundReminders &&
+        defaults.soundFocus);
+  CHECK_EQ(defaults.reminderLeadMinutes, 5);
+  CHECK_EQ(defaults.soundVolumePct, 40);
+  CHECK_EQ(defaults.focusVolumePct, 30);
+
+  // A server without the settings (an older one) leaves the defaults.
+  HardwareConfig plain;
+  CHECK(configFromJson("{\"ntpServer\":\"pool.ntp.org\"}", plain));
+  CHECK(plain.soundEnabled && plain.soundClicks && plain.soundFocus);
+  CHECK_EQ(plain.reminderLeadMinutes, 5);
+
+  HardwareConfig custom;
+  CHECK(configFromJson(
+      "{\"soundEnabled\":false,\"soundClicks\":false,\"soundMessages\":false,\"soundReminders\":false,"
+      "\"soundFocus\":false,\"reminderLeadMinutes\":12,\"soundVolumePct\":65,\"focusVolumePct\":20}",
+      custom));
+  CHECK(!custom.soundEnabled && !custom.soundClicks && !custom.soundMessages && !custom.soundReminders && !custom.soundFocus);
+  CHECK_EQ(custom.reminderLeadMinutes, 12);
+  CHECK_EQ(custom.soundVolumePct, 65);
+  CHECK_EQ(custom.focusVolumePct, 20);
+
+  // The saved copy in flash keeps them.
+  HardwareConfig back;
+  CHECK(configFromJson(configToJson(custom), back));
+  CHECK(!back.soundEnabled && !back.soundClicks && !back.soundMessages && !back.soundReminders && !back.soundFocus);
+  CHECK_EQ(back.reminderLeadMinutes, 12);
+  CHECK_EQ(back.soundVolumePct, 65);
+  CHECK_EQ(back.focusVolumePct, 20);
+
+  // Numbers are kept in range.
+  HardwareConfig wild;
+  CHECK(configFromJson("{\"reminderLeadMinutes\":500,\"soundVolumePct\":-4,\"focusVolumePct\":9000}", wild));
+  CHECK_EQ(wild.reminderLeadMinutes, 30);
+  CHECK_EQ(wild.soundVolumePct, 10);
+  CHECK_EQ(wild.focusVolumePct, 100);
+  CHECK(configFromJson("{\"reminderLeadMinutes\":0,\"focusVolumePct\":0}", wild));
+  CHECK_EQ(wild.reminderLeadMinutes, 1);
+  CHECK_EQ(wild.focusVolumePct, 5);
+}
+
 int main() {
   testText();
   testBrightness();
@@ -675,6 +871,10 @@ int main() {
   testRinger();
   testTimeZone();
   testTones();
+  testCues();
+  testNoise();
+  testReminders();
+  testSoundSettings();
   testServerContract(FIXTURE_PATH);
   testShortCondition();
   testJsonHelpers();

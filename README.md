@@ -280,6 +280,15 @@ The Home page with weather, as it looks on the screen.
 
 **Timer.** The lengths come from the web app (**Essentials** tab, 25 minutes focus and 5 minutes break to start with). Press B on the Home or Timer page to start or pause, hold B to reset. When a phase ends the Nova plays a chime, jumps to the Timer page and shows `FOCUS DONE` or `BREAK DONE` for 3 seconds. The next phase is ready and waits for B. The timer buttons in the web app control the Nova's timer too. The timer runs on the Nova and is forgotten when the power is cut.
 
+**Everyday sounds.** Besides alarms the speaker makes a few quiet sounds. All are on by default and are set in the web app (**Nova** tab, **Nova sounds**):
+
+- **Button clicks:** a soft tick per button (A, B and C each have their own pitch).
+- **Message ping:** a short ping when a message from the app appears on the screen.
+- **Meeting reminder:** a gentle chime a few minutes before a meeting (1 to 30 minutes, 5 to start with). It rings once per meeting.
+- **Focus sound:** quiet brown noise while a focus session runs. It stops on a pause, a break and a reset.
+- **Mute switch:** the switch at the top turns all of these off at once, and the timer-end chime too. **Alarms always ring**, so a muted Nova never sleeps through one.
+- **Volumes:** one slider for the cues and one for the focus sound. The cue volume never goes above **Max volume** of the alarms.
+
 ### H. Modes you can start from the web app
 
 The **Connectivity** tab controls the Nova's network. **Send Wi-Fi List to Nova** replaces the Nova's saved networks with your list. The Nova keeps up to 8 and tries them best first. One button starts the hotspot mode. The Nova receives a command only while it is online.

@@ -159,6 +159,15 @@ export interface Esp32HardwareConfig {
   volumeRampEnabled: boolean;
   rampSeconds: number;
   maxVolumePct: number;
+  /** Sounds besides the alarms. soundEnabled mutes all of them; alarms always ring. */
+  soundEnabled: boolean;
+  soundClicks: boolean;
+  soundMessages: boolean;
+  soundReminders: boolean;
+  soundFocus: boolean;
+  reminderLeadMinutes: number;
+  soundVolumePct: number;
+  focusVolumePct: number;
 }
 
 export interface PushNotificationConfig {

@@ -46,4 +46,19 @@ class ToneGenerator {
   uint32_t fadeLeft_ = 0, fadeTotal_ = 1;
 };
 
+// Quiet background noise (a soft rumble) for focus time. It is mixed on top of whatever else is playing.
+class NoiseGenerator {
+ public:
+  // 0 fades it out, 1-100 fades it in to that loudness.
+  void setLevel(int pct);
+  // True while it makes sound, also while it fades out.
+  bool active() const { return target_ > 0.0f || gain_ > 0.0f; }
+  // Adds mono noise to the `frames` samples in io, without overflowing.
+  void mixInto(int16_t* io, size_t frames, uint32_t sampleRate);
+
+ private:
+  float target_ = 0.0f, gain_ = 0.0f, brown_ = 0.0f;
+  uint32_t rng_ = 12345u;
+};
+
 }  // namespace nova

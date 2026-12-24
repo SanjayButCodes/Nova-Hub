@@ -50,6 +50,8 @@ void Audio::stop() {
 
 bool Audio::playing() const { return playing_; }
 
+void Audio::setBackgroundNoise(int volumePct) { noiseLevel_ = constrain(volumePct, 0, 100); }
+
 void Audio::release(bool released) {
   if (released) stop();
   released_ = released;
@@ -108,6 +110,7 @@ void Audio::run() {
   static const size_t kFrames = 256;
   I2SClass i2s;
   nova::ToneGenerator generator;
+  nova::NoiseGenerator noise;
   bool open = false;
   bool parked = false;
   int quietBlocks = 0;
@@ -123,6 +126,7 @@ void Audio::run() {
       }
       pinsInUse_ = false;
       generator = nova::ToneGenerator();  // so no old sound comes out when the pins come back
+      noise = nova::NoiseGenerator();
       seen = skipRequestsWhileReleased(seen);
       playing_ = false;
       parked = false;
@@ -145,8 +149,9 @@ void Audio::run() {
       }
     }
 
-    if (generator.finished()) {
-      playing_ = false;
+    noise.setLevel(noiseLevel_);
+    if (generator.finished()) playing_ = false;
+    if (generator.finished() && !noise.active()) {
       // Keep the amplifier fed for a moment, then stop the clock so it goes quiet.
       if (open && ++quietBlocks > 10) {
         closeI2s(i2s);
@@ -170,6 +175,7 @@ void Audio::run() {
     }
 
     generator.render(mono, kFrames);
+    noise.mixInto(mono, kFrames, kSampleRate);
     for (size_t i = 0; i < kFrames; i++) {
       stereo[2 * i] = mono[i];
       stereo[2 * i + 1] = mono[i];

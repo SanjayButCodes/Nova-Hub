@@ -13,7 +13,10 @@ class Audio {
   void playAlarm(nova::Tone tone, int rampSeconds, int volumePct);
   void playOnce(nova::Tone tone, int volumePct);
   void stop();
+  // True while a sound plays. Background noise does not count.
   bool playing() const;
+  // Quiet noise under everything else (0 = off), for focus time. Only the amplifier can play it, not a buzzer.
+  void setBackgroundNoise(int volumePct);
   // Hands the sound pins to the Bluetooth speaker (true) or takes them back (false). Sounds asked for in between are dropped.
   void release(bool released);
 
@@ -36,6 +39,7 @@ class Audio {
   Request request_;
   SemaphoreHandle_t mutex_ = nullptr;
   volatile bool playing_ = false;
+  volatile int noiseLevel_ = 0;
   volatile bool released_ = false;
   volatile bool pinsInUse_ = false;  // the task has the I2S driver open
 };

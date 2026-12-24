@@ -5,7 +5,13 @@ import path from 'node:path';
 import test from 'node:test';
 import type { BriefingWeather } from '../src/types/hub';
 import { signSession, verifySession } from './auth';
-import { emptyHubState, sanitizeAlarms, sanitizeHubState, sanitizeTimezone } from './sanitize';
+import {
+  emptyHubState,
+  sanitizeAlarms,
+  sanitizeEsp32Config,
+  sanitizeHubState,
+  sanitizeTimezone,
+} from './sanitize';
 import { buildSnapshot, dayBounds } from './snapshot';
 import { Store } from './store';
 import { toAscii, truncateAscii } from './util';
@@ -251,4 +257,20 @@ test('time zones are validated and text is made safe for a plain LCD', () => {
   assert.equal(toAscii('Caf\u00e9 \u2615 & Tea'), 'Cafe and Tea');
   assert.equal(truncateAscii('Hello wonderful world', 10), 'Hello w...');
   assert.equal(truncateAscii('Short', 10), 'Short');
+});
+
+test('sound settings default to on and are clamped', () => {
+  const defaults = sanitizeEsp32Config({});
+  assert.equal(defaults.soundEnabled, true);
+  assert.equal(defaults.soundClicks, true);
+  assert.equal(defaults.reminderLeadMinutes, 5);
+  assert.equal(defaults.soundVolumePct, 40);
+  assert.equal(defaults.focusVolumePct, 30);
+
+  const muted = sanitizeEsp32Config({ soundEnabled: false, soundFocus: 'yes', reminderLeadMinutes: 99, soundVolumePct: 1, focusVolumePct: 500 });
+  assert.equal(muted.soundEnabled, false);
+  assert.equal(muted.soundFocus, true);
+  assert.equal(muted.reminderLeadMinutes, 30);
+  assert.equal(muted.soundVolumePct, 10);
+  assert.equal(muted.focusVolumePct, 100);
 });

@@ -107,6 +107,7 @@ void Audio::playOnce(nova::Tone tone, int volumePct) {
 }
 void Audio::stop() { w.audio.push_back("stop"); }
 bool Audio::playing() const { return false; }
+void Audio::setBackgroundNoise(int volumePct) { w.audio.push_back("noise " + std::to_string(volumePct)); }
 void Audio::release(bool released) { w.audio.push_back(released ? "release" : "reclaim"); }
 
 bool BtSpeaker::begin(const char* deviceName) {

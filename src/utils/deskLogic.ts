@@ -48,6 +48,14 @@ export function getDefaultEsp32Config(): Esp32HardwareConfig {
     volumeRampEnabled: true,
     rampSeconds: 20,
     maxVolumePct: 85,
+    soundEnabled: true,
+    soundClicks: true,
+    soundMessages: true,
+    soundReminders: true,
+    soundFocus: true,
+    reminderLeadMinutes: 5,
+    soundVolumePct: 40,
+    focusVolumePct: 30,
   };
 }
 

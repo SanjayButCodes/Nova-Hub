@@ -8,7 +8,8 @@
 
 namespace nova {
 
-enum class Tone : uint8_t { Chime = 0, Bell, Pulse, Birds, Classic };
+// Chime to Classic are the alarm sounds the web app offers. The rest are short cues the Nova plays by itself.
+enum class Tone : uint8_t { Chime = 0, Bell, Pulse, Birds, Classic, ClickA, ClickB, ClickC, Confirm, Ping, Reminder };
 Tone toneFromName(const std::string& name, Tone fallback = Tone::Chime);
 const char* toneName(Tone tone);
 
@@ -46,6 +47,16 @@ struct HardwareConfig {
   int dayBrightnessPct = 90, nightBrightnessPct = 15;
   Tone defaultTone = Tone::Chime;
   int maxVolumePct = 85;
+
+  // Sounds besides the alarms. soundEnabled mutes all of them, alarms always ring.
+  bool soundEnabled = true;
+  bool soundClicks = true;     // a click for each button press
+  bool soundMessages = true;   // a ping when a message arrives on the screen
+  bool soundReminders = true;  // a chime shortly before a meeting starts
+  bool soundFocus = true;      // quiet background noise while the focus timer runs
+  int reminderLeadMinutes = 5;
+  int soundVolumePct = 40;     // clicks, pings and reminders
+  int focusVolumePct = 30;     // the background noise
 };
 
 struct EventItem {
@@ -213,6 +224,18 @@ struct ScreenContext {
 
 // Events that are not over yet according to the Nova's own clock.
 std::vector<const EventItem*> upcomingEvents(const Snapshot& snap, int nowMinute);
+
+// Remembers which meetings already got their "starting soon" reminder today.
+class ReminderTracker {
+ public:
+  // Index of a timed event that starts in 1 to leadMinutes minutes and was not announced yet, else -1. The event
+  // counts as announced from then on, also after a new sync. A new day starts the list again.
+  int due(const std::vector<EventItem>& events, int nowMinute, int leadMinutes, const std::string& dateKey);
+
+ private:
+  std::string dateKey_;
+  std::vector<std::string> done_;
+};
 
 // Weather text for the Home top row: at most 5 uppercase letters (STORM, SNOW, RAIN, FOG, PCLDY, CLOUD, CLEAR).
 std::string shortCondition(const std::string& condition);

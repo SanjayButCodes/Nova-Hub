@@ -91,6 +91,9 @@ class App {
   void snoozeAlarm();
   void showBriefing();
   void updateTimer();
+  void updateFocusNoise();
+  void checkReminders();
+  void cue(nova::Tone tone, bool wanted);
 
   // ---- Modes
   void updateModes();
@@ -129,6 +132,7 @@ class App {
 
   nova::Pomodoro pomodoro_;
   nova::AlarmBook alarmBook_;
+  nova::ReminderTracker reminders_;
   nova::AlarmRinger ringer_;
 
   // What is in use: the saved copy after boot, then whatever the server sent last.
@@ -177,6 +181,8 @@ class App {
 
   uint32_t lastStatusMs_ = 0;
   uint32_t lastAlarmCheckMs_ = 0;
+  uint32_t lastReminderCheckMs_ = 0;
+  int noiseLevelSent_ = 0;  // the last background noise level given to the audio task, which starts quiet
   uint32_t lastBrightnessMs_ = 0;
   uint32_t lastRenderMs_ = 0;
   uint32_t renderPeriodMs_ = 100;  // shorter while the animation asks for it
