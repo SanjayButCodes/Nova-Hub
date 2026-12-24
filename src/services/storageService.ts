@@ -7,6 +7,7 @@ import type {
   Esp32HardwareConfig,
   HabitItem,
   HotspotConfig,
+  HotspotRedirectMode,
   NovaTab,
   PushNotificationConfig,
   UserLocationPref,
@@ -285,19 +286,24 @@ export function loadHotspotConfigMeta(): HotspotConfig {
     STORAGE_KEYS.hotspotMeta,
     {},
   );
+  const savedUrl = typeof saved.redirectUrl === 'string' ? saved.redirectUrl.trim() : '';
+  // Older saves only have a link, and the old default link was the Nova's own address.
+  const ownPage = !savedUrl || /^http:\/\/192\.168\.4\.1\/?$/.test(savedUrl);
+  let redirectMode: HotspotRedirectMode = ownPage ? 'default' : 'custom';
+  if (saved.redirectMode === 'none' || saved.redirectMode === 'default') redirectMode = saved.redirectMode;
+  else if (saved.redirectMode === 'custom' && savedUrl) redirectMode = 'custom';
   return {
     ssid: typeof saved.ssid === 'string' && saved.ssid.trim() ? saved.ssid : 'Nova-Hub',
     password: '',
-    redirectUrl:
-      typeof saved.redirectUrl === 'string' && saved.redirectUrl.trim()
-        ? saved.redirectUrl
-        : 'http://192.168.4.1',
+    redirectMode,
+    redirectUrl: redirectMode === 'custom' ? savedUrl : '',
   };
 }
 
 export function saveHotspotConfigMeta(config: HotspotConfig): void {
   safeWriteJson(STORAGE_KEYS.hotspotMeta, {
     ssid: config.ssid,
+    redirectMode: config.redirectMode,
     redirectUrl: config.redirectUrl,
   });
 }

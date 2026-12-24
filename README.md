@@ -286,11 +286,21 @@ The **Connectivity** tab controls the Nova's network. **Send Wi-Fi List to Nova*
 
 | Mode | Start | What happens | Leave |
 | --- | --- | --- | --- |
-| Hotspot | **Start Hotspot**: a name, a password of at least 8 characters (empty means an open network with no password) and an optional redirect link | The Nova **stays on your Wi-Fi** and also makes its own network. Phones that join it see a short info page at `192.168.4.1`. There is no setup form, so nobody can change the Nova's Wi-Fi from it. | **Stop** in the app (or a restart of the Nova) |
+| Hotspot | **Start Hotspot**: a name, a password of at least 8 characters (empty means an open network with no password) and what a phone opens when it joins (see below) | The Nova **stays on your Wi-Fi** and also makes its own network. Phones that join it see a short info page at `192.168.4.1`. There is no setup form, so nobody can change the Nova's Wi-Fi from it. | **Stop** in the app (or a restart of the Nova) |
 
 Because the Nova stays online, the app keeps working and the **Stop** button reaches it. The hotspot shares the Wi-Fi channel of your router, so the Nova must be on a 2.4 GHz network. The separate **setup hotspot** (hold C for 3 seconds, or hold C while powering on) still turns the Wi-Fi off and opens the setup page with a random password shown on the screen. Leave it with button C or Save.
 
 **Bluetooth speaker (optional, not in the app).** The web app has no Bluetooth button. The firmware still contains a Bluetooth speaker mode that is switched off. It needs the MAX98357A amplifier, the Huge APP partition scheme, and `NOVA_BT_SPEAKER` set to `1` in `config.h`. Nothing in the app starts it.
+
+#### What a phone opens when it joins the hotspot
+
+In the hotspot form, **When a phone joins** has three choices:
+
+- **Default redirection:** phones open the Nova's own page. It is stored in the Nova's program (`firmware/nova/nova_landing_page.h`, made from `docs/index.html`), so it works with no internet.
+- **Custom link:** phones are sent to a web address you type. They need internet to open it, and the Nova does not pass internet through to them.
+- **No redirection:** nothing opens by itself. The Nova answers the "is there internet?" checks that phones send, so no sign-in page pops up.
+
+This only applies while the Nova is on your home Wi-Fi. The setup hotspot (hold C for 3 seconds) always shows the setup page. After changing `docs/index.html`, run `python3 firmware/nova/tools/make_landing_page.py` and flash the Nova again.
 
 ### I. Options in `config.h`
 

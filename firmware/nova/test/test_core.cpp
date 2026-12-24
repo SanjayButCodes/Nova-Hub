@@ -386,6 +386,7 @@ static void testServerContract(const char* fixturePath) {
   CHECK_EQ(r.commands[3].ssid, "Nova-Hub");
   CHECK_EQ(r.commands[3].password, "12345678");
   CHECK_EQ(r.commands[3].redirectUrl, "http://192.168.4.1/");
+  CHECK_EQ(r.commands[3].redirectMode, "custom");
   CHECK(r.commands[4].type == CommandType::BluetoothMode && r.commands[4].enabled);
   CHECK(r.commands[5].type == CommandType::AlarmTrigger);
   CHECK_EQ(r.commands[5].alarmId, "a1");

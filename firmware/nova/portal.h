@@ -35,6 +35,7 @@ class Portal {
   bool running_ = false;
   bool saved_ = false;
   bool alongsideWifi_ = false;
+  HotspotRedirect redirectMode_ = HotspotRedirect::Home;
   uint32_t lastActivityMs_ = 0;
   std::string ssid_, password_;
 
@@ -49,6 +50,8 @@ class Portal {
   void handleSave();
   void handleScan();
   void redirectHome();
+  void sendLandingPage();
+  void answerProbe();
   void sendSetupPage(const DeviceSettings& settings, const std::string& ssid, const std::string& serverUrl,
                      const std::string& error);
   void sendBody(int code, const char* contentType, const std::string& body);

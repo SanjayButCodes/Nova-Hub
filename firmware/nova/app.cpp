@@ -451,6 +451,7 @@ void App::startHotspotFromCommand(const nova::Command& cmd) {
   wanted.ssid = cmd.ssid;
   wanted.password = cmd.password;
   wanted.redirectUrl = cmd.redirectUrl;
+  wanted.redirectMode = parseRedirectMode(cmd.redirectMode, cmd.redirectUrl);
   // With a working setup the Nova stays on the home Wi-Fi. Only without one the hotspot is the setup page.
   if (mode_ == Mode::Normal && storage_.loadSettings().complete()) startSharedHotspot(wanted);
   else startHotspot(wanted, false);

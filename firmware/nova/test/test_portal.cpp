@@ -1,11 +1,13 @@
 // Host-side checks for the setup page logic (nova_portal). Run them with test/run_tests.sh test_portal.
 #include <cstdio>
+#include <cstring>
 #include <iostream>
 #include <string>
 #include <vector>
 
 #include <ArduinoJson.h>
 
+#include "../net_types.h"
 #include "../nova_portal.h"
 
 using namespace nova;
@@ -668,6 +670,54 @@ static void testRedirectTarget() {
   CHECK(!isRedirectTarget("http:///path", "", "/path"));
 }
 
+static void testRedirectMode() {
+  CHECK(HotspotSettings().redirectMode == HotspotRedirect::Home);
+  CHECK(parseRedirectMode("none", "") == HotspotRedirect::None);
+  CHECK(parseRedirectMode("none", "https://x.example/") == HotspotRedirect::None);
+  CHECK(parseRedirectMode("default", "https://x.example/") == HotspotRedirect::Home);
+  CHECK(parseRedirectMode("custom", "https://x.example/") == HotspotRedirect::Custom);
+  CHECK(parseRedirectMode("custom", "") == HotspotRedirect::Home);
+  CHECK(parseRedirectMode("", "https://x.example/") == HotspotRedirect::Custom);  // an older server sends only the link
+  CHECK(parseRedirectMode("", "") == HotspotRedirect::Home);
+  CHECK(parseRedirectMode("bogus", "") == HotspotRedirect::Home);
+}
+
+static void testLandingPage() {
+  const std::string page(landingPage(), landingPageSize());
+  CHECK_EQ(std::strlen(landingPage()), landingPageSize());
+  CHECK(landingPageSize() > 1000);
+  CHECK(landingPageSize() < 80000);  // it sits in the program and is sent as it is
+  CHECK_EQ(page.compare(0, 15, "<!doctype html>"), 0);
+  CHECK(page.find("rickrolled by Nova") != std::string::npos);
+  CHECK(page.find("data:image/jpeg;base64,") != std::string::npos);  // the picture is inside the page
+  CHECK(page.find("src=\"http") == std::string::npos);                // nothing is loaded from the internet
+  CHECK(page.find("<script") == std::string::npos);
+}
+
+static void testCaptiveProbeAnswer() {
+  const ProbeAnswer android = captiveProbeAnswer("/generate_204");
+  CHECK(android.known);
+  CHECK_EQ(android.code, 204);
+  CHECK(android.body.empty());
+  CHECK_EQ(captiveProbeAnswer("/gen_204").code, 204);
+
+  const ProbeAnswer apple = captiveProbeAnswer("/hotspot-detect.html");
+  CHECK(apple.known);
+  CHECK_EQ(apple.code, 200);
+  CHECK_EQ(apple.type, "text/html");
+  CHECK(apple.body.find("Success") != std::string::npos);
+  CHECK(captiveProbeAnswer("/library/test/success.html").known);
+
+  CHECK_EQ(captiveProbeAnswer("/connecttest.txt").body, "Microsoft Connect Test");
+  CHECK_EQ(captiveProbeAnswer("/ncsi.txt").body, "Microsoft NCSI");
+  CHECK_EQ(captiveProbeAnswer("/success.txt").body, "success\n");
+
+  const ProbeAnswer other = captiveProbeAnswer("/anything/else");
+  CHECK(!other.known);
+  CHECK_EQ(other.code, 404);
+  CHECK(!other.body.empty());
+}
+
 int main() {
   testEscape();
   testEscapeEveryByte();
@@ -691,6 +741,9 @@ int main() {
   testHotspotPassword();
   testRedirect();
   testRedirectTarget();
+  testRedirectMode();
+  testLandingPage();
+  testCaptiveProbeAnswer();
 
   std::printf("%d checks, %d failures\n", g_checks, g_failures);
   return g_failures == 0 ? 0 : 1;

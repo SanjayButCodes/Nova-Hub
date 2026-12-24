@@ -227,6 +227,7 @@ test('saved settings are cleaned before they are stored', () => {
   assert.equal(clean.esp32Config.defaultTone, 'chime');
   assert.equal(clean.hotspotMeta.ssid.length, 32);
   assert.equal(clean.hotspotMeta.redirectUrl, '');
+  assert.equal(clean.hotspotMeta.redirectMode, 'default');
   assert.equal(clean.timezone, 'UTC');
   assert.deepEqual(clean.wifiNetworksMeta.map((w) => [w.ssid, w.password]), [['Home', '']]);
 });

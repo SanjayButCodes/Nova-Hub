@@ -157,6 +157,37 @@ test('the exit events clear Bluetooth and hotspot mode even with an enable comma
   });
 });
 
+test('the hotspot redirect choice reaches the Nova as a mode, and a link only goes with "custom"', async () => {
+  await withHub(async (h) => {
+    const sent = async (id: string, payload: Record<string, unknown>) => {
+      h.command(id, 'HOTSPOT_MODE', { enabled: true, ssid: 'Nova-Hub', password: '', ...payload });
+      const res = (await h.sync()) as { commands: Array<{ id: string; payload: Record<string, unknown> }> };
+      const command = res.commands.find((c) => c.id === id);
+      assert.ok(command);
+      await h.sync({ ack: [id] });
+      return command.payload;
+    };
+
+    const own = await sent('a', { redirectMode: 'default', redirectUrl: 'https://ignored.example' });
+    assert.equal(own.redirectMode, 'default');
+    assert.equal(own.redirectUrl, '');
+
+    const link = await sent('b', { redirectMode: 'custom', redirectUrl: 'https://example.com' });
+    assert.equal(link.redirectMode, 'custom');
+    assert.equal(link.redirectUrl, 'https://example.com/');
+    assert.equal(h.status().hotspotRedirectUrl, 'https://example.com/');
+
+    const none = await sent('c', { redirectMode: 'none' });
+    assert.equal(none.redirectMode, 'none');
+    assert.equal(none.redirectUrl, '');
+    assert.equal(h.status().hotspotRedirectUrl, null);
+
+    const older = await sent('d', { redirectUrl: 'http://192.168.4.1' });  // a web app from before the mode existed
+    assert.equal(older.redirectMode, 'custom');
+    assert.equal((await sent('e', {})).redirectMode, 'default');
+  });
+});
+
 test('a hotspot next to the home Wi-Fi keeps the Wi-Fi flag and still lets the Nova go offline', async () => {
   await withHub(async (h) => {
     await h.sync({ status: { wifiConnected: true, connectedWifi: 'Home' } });

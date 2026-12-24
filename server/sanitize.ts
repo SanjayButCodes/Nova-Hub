@@ -3,6 +3,7 @@ import type {
   AlarmTone,
   Esp32HardwareConfig,
   HabitItem,
+  HotspotRedirectMode,
   HubState,
   PushNotificationConfig,
   UserLocationPref,
@@ -107,6 +108,13 @@ export function sanitizeRedirectUrl(raw: unknown): string {
   }
 }
 
+/** Settings saved before the mode existed only have a link: a link means "custom", none means the default page. */
+export function sanitizeRedirectMode(raw: unknown, cleanUrl: string): HotspotRedirectMode {
+  if (raw === 'none') return 'none';
+  if (raw === 'default') return 'default';
+  return cleanUrl ? 'custom' : 'default';
+}
+
 function sanitizeLocationPref(raw: unknown): UserLocationPref {
   const loc = isRecord(raw) ? raw : {};
   const lat = typeof loc.lat === 'number' && Number.isFinite(loc.lat) ? loc.lat : undefined;
@@ -176,7 +184,7 @@ export function emptyHubState(timezone = 'UTC'): HubState {
     locationPref: { mode: 'gps', city: '', needs: '' },
     appSettings: { animationsEnabled: true },
     wifiNetworksMeta: [],
-    hotspotMeta: { ssid: 'Nova-Hub', redirectUrl: '' },
+    hotspotMeta: { ssid: 'Nova-Hub', redirectUrl: '', redirectMode: 'default' },
     esp32Config: sanitizeEsp32Config({}),
     pushAlerts: { remindersEnabled: true, permissionState: 'default' },
     timezone,
@@ -208,6 +216,7 @@ export function sanitizeHubState(raw: unknown, previous: HubState | null = null)
     hotspotMeta: {
       ssid: sanitizeText(hotspot.ssid, 32) || 'Nova-Hub',
       redirectUrl: sanitizeRedirectUrl(hotspot.redirectUrl),
+      redirectMode: sanitizeRedirectMode(hotspot.redirectMode, sanitizeRedirectUrl(hotspot.redirectUrl)),
     },
     esp32Config: sanitizeEsp32Config(raw.esp32Config),
     pushAlerts: sanitizePushAlerts(raw.pushAlerts),

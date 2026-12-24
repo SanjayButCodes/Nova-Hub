@@ -17,6 +17,7 @@ import {
 import type {
   Esp32HardwareConfig,
   HotspotConfig,
+  HotspotRedirectMode,
   NovaDeviceStatus,
   WifiNetworkEntry,
 } from '../types/hub';
@@ -28,6 +29,24 @@ import {
   validateHotspotRedirectUrl,
 } from '../utils/deskLogic';
 import { EmptyState } from './EmptyState';
+
+const REDIRECT_OPTIONS: Array<{ mode: HotspotRedirectMode; title: string; hint: string }> = [
+  {
+    mode: 'default',
+    title: 'Default redirection',
+    hint: "Phones open the Nova's own page. It is stored on the Nova, so it works with no internet.",
+  },
+  {
+    mode: 'custom',
+    title: 'Custom link',
+    hint: 'Phones are sent to a web address you choose. They need internet to open it.',
+  },
+  {
+    mode: 'none',
+    title: 'No redirection',
+    hint: 'Nothing opens by itself. Phones just join the network.',
+  },
+];
 
 interface NovaConnectivityCardProps {
   status: NovaDeviceStatus;
@@ -82,6 +101,7 @@ export function NovaConnectivityCard({
   const [hotspotPassword, setHotspotPassword] = useState(hotspotConfig.password);
   const [showHotspotPass, setShowHotspotPass] = useState(false);
   const [hotspotRedirect, setHotspotRedirect] = useState(hotspotConfig.redirectUrl);
+  const [hotspotRedirectMode, setHotspotRedirectMode] = useState<HotspotRedirectMode>(hotspotConfig.redirectMode);
   const [hotspotError, setHotspotError] = useState<string | null>(null);
 
   const [watchdogDraft, setWatchdogDraft] = useState<Esp32HardwareConfig>(esp32Config);
@@ -145,7 +165,12 @@ export function NovaConnectivityCard({
       setHotspotError('Hotspot password must be at least 8 characters, or empty for no password.');
       return;
     }
-    const urlCheck = validateHotspotRedirectUrl(hotspotRedirect);
+    const urlCheck =
+      hotspotRedirectMode === 'custom' ? validateHotspotRedirectUrl(hotspotRedirect) : { url: '', error: null };
+    if (hotspotRedirectMode === 'custom' && !urlCheck.error && !urlCheck.url) {
+      setHotspotError('Enter the link phones should open, or choose another option.');
+      return;
+    }
     if (urlCheck.error) {
       setHotspotError(urlCheck.error);
       return;
@@ -156,6 +181,7 @@ export function NovaConnectivityCard({
       {
         ssid: cleanSsid,
         password: hotspotPassword,
+        redirectMode: hotspotRedirectMode,
         redirectUrl: urlCheck.url,
       },
       true,
@@ -631,29 +657,63 @@ export function NovaConnectivityCard({
               </p>
             </div>
 
-            <div>
-              <label htmlFor="nova-hotspot-redirect" className="block text-xs font-medium text-slate-700">
-                Redirect Link (on connect)
-              </label>
-              <div className="relative mt-1">
-                <Link2
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-500"
-                  aria-hidden="true"
-                />
-                <input
-                  id="nova-hotspot-redirect"
-                  type="url"
-                  value={hotspotRedirect}
-                  onChange={(e) => {
-                    setHotspotRedirect(e.target.value);
-                    if (hotspotError) setHotspotError(null);
-                  }}
-                  placeholder="http://192.168.4.1"
-                  maxLength={256}
-                  className="min-h-[42px] w-full rounded-xl border border-white/85 bg-white/85 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
-                />
+            <fieldset>
+              <legend className="block text-xs font-medium text-slate-700">When a phone joins</legend>
+              <div className="mt-1 grid gap-1.5">
+                {REDIRECT_OPTIONS.map((option) => (
+                  <label
+                    key={option.mode}
+                    className={`flex cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2 transition-colors ${
+                      hotspotRedirectMode === option.mode
+                        ? 'border-blue-600 bg-white'
+                        : 'border-white/85 bg-white/70 hover:bg-white/90'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="nova-hotspot-redirect-mode"
+                      value={option.mode}
+                      checked={hotspotRedirectMode === option.mode}
+                      onChange={() => {
+                        setHotspotRedirectMode(option.mode);
+                        if (hotspotError) setHotspotError(null);
+                      }}
+                      className="mt-0.5 h-4 w-4 accent-blue-600"
+                    />
+                    <span>
+                      <span className="block text-xs font-semibold text-slate-800">{option.title}</span>
+                      <span className="block text-[11px] text-slate-500">{option.hint}</span>
+                    </span>
+                  </label>
+                ))}
               </div>
-            </div>
+            </fieldset>
+
+            {hotspotRedirectMode === 'custom' && (
+              <div>
+                <label htmlFor="nova-hotspot-redirect" className="block text-xs font-medium text-slate-700">
+                  Redirect link
+                </label>
+                <div className="relative mt-1">
+                  <Link2
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-500"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="nova-hotspot-redirect"
+                    type="url"
+                    value={hotspotRedirect}
+                    onChange={(e) => {
+                      setHotspotRedirect(e.target.value);
+                      if (hotspotError) setHotspotError(null);
+                    }}
+                    placeholder="https://example.com"
+                    maxLength={256}
+                    className="min-h-[42px] w-full rounded-xl border border-white/85 bg-white/85 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+                  />
+                </div>
+              </div>
+            )}
 
             {hotspotError && (
               <p role="alert" className="text-xs font-medium text-red-700">
@@ -678,6 +738,7 @@ export function NovaConnectivityCard({
                       {
                         ssid: hotspotSsid.trim() || 'Nova-Hub',
                         password: '',
+                        redirectMode: hotspotRedirectMode,
                         redirectUrl: hotspotRedirect.trim(),
                       },
                       false,

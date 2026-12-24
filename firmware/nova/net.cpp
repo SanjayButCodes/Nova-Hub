@@ -66,7 +66,7 @@ HotspotSettings cleanHotspot(HotspotSettings hotspot) {
 }
 
 bool sameHotspot(const HotspotSettings& a, const HotspotSettings& b) {
-  return a.ssid == b.ssid && a.password == b.password && a.redirectUrl == b.redirectUrl;
+  return a.ssid == b.ssid && a.password == b.password && a.redirectMode == b.redirectMode && a.redirectUrl == b.redirectUrl;
 }
 
 // Holds the mutex while it exists. Does nothing before begin() created the mutex.

@@ -84,4 +84,21 @@ std::string portalRedirectUrl(const std::string& configured);
 // then, because redirecting it again would send the phone round in circles.
 bool isRedirectTarget(const std::string& redirectUrl, const std::string& hostHeader, const std::string& path);
 
+// ---- Hotspot while the Nova is on the home Wi-Fi ----------------------------
+
+// The page of the default redirection. It is part of the program (docs/index.html, see
+// tools/make_landing_page.py), so phones get it with no internet. Plain text, ends with a NUL.
+const char* landingPage();
+size_t landingPageSize();
+
+// What a phone's "is there internet?" check gets with "No redirection": the answer it expects, so it
+// does not open a sign-in page. known is false for every other path.
+struct ProbeAnswer {
+  bool known = false;
+  int code = 404;
+  std::string type = "text/plain";
+  std::string body;
+};
+ProbeAnswer captiveProbeAnswer(const std::string& path);
+
 }  // namespace nova

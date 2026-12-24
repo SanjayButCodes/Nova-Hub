@@ -6,6 +6,7 @@
 #include <cctype>
 
 #include "nova_core.h"
+#include "nova_landing_page.h"
 
 namespace nova {
 namespace {
@@ -349,6 +350,35 @@ bool isRedirectTarget(const std::string& redirectUrl, const std::string& hostHea
                         std::equal(host.begin(), host.end(), targetHost.begin(),
                                    [](unsigned char a, unsigned char b) { return tolower(a) == tolower(b); });
   return sameHost && path == targetPath;
+}
+
+const char* landingPage() { return kLandingPage; }
+
+size_t landingPageSize() { return sizeof(kLandingPage) - 1; }
+
+ProbeAnswer captiveProbeAnswer(const std::string& path) {
+  ProbeAnswer answer;
+  answer.known = true;
+  if (path == "/generate_204" || path == "/gen_204") {  // Android, Chrome
+    answer.code = 204;
+  } else if (path == "/hotspot-detect.html" || path == "/library/test/success.html") {  // Apple
+    answer.code = 200;
+    answer.type = "text/html";
+    answer.body = "<HTML><HEAD><TITLE>Success</TITLE></HEAD><BODY>Success</BODY></HTML>";
+  } else if (path == "/connecttest.txt") {  // Windows
+    answer.code = 200;
+    answer.body = "Microsoft Connect Test";
+  } else if (path == "/ncsi.txt") {  // Windows, older
+    answer.code = 200;
+    answer.body = "Microsoft NCSI";
+  } else if (path == "/success.txt") {  // Firefox
+    answer.code = 200;
+    answer.body = "success\n";
+  } else {
+    answer.known = false;
+    answer.body = "Not found";
+  }
+  return answer;
 }
 
 }  // namespace nova

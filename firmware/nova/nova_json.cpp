@@ -157,6 +157,7 @@ void parseCommand(JsonObjectConst c, Command& cmd) {
   cmd.password = str(p["password"]);
   cmd.enabled = flag(p["enabled"], false);
   cmd.redirectUrl = str(p["redirectUrl"]);
+  cmd.redirectMode = str(p["redirectMode"]);
 
   for (JsonObjectConst n : p["networks"].as<JsonArrayConst>()) {
     WifiProfile profile{str(n["ssid"]), str(n["password"])};

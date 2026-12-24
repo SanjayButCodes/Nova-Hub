@@ -42,7 +42,9 @@ bool Portal::begin(const HotspotSettings& hotspot, Storage* storage, bool alongs
   ssid_ = hotspot.ssid.substr(0, nova::kMaxSsidLength);
   if (ssid_.empty()) ssid_ = NOVA_SETUP_SSID;
   password_ = nova::hotspotPassword(hotspot.password);
-  redirectUrl_ = nova::portalRedirectUrl(hotspot.redirectUrl);
+  // The redirect choice only counts while the Nova is on the home Wi-Fi. The setup hotspot always shows the setup page.
+  redirectMode_ = alongsideWifi_ ? hotspot.redirectMode : HotspotRedirect::Home;
+  redirectUrl_ = nova::portalRedirectUrl(redirectMode_ == HotspotRedirect::Custom ? hotspot.redirectUrl : "");
 
   if (!startAccessPoint()) {
     stopAccessPoint();
@@ -145,7 +147,8 @@ void Portal::collectScan() {
 
 void Portal::handlePage() {
   if (alongsideWifi_) {
-    sendBody(200, kHtml, nova::buildHotspotInfoPage(ssid_));
+    if (redirectMode_ == HotspotRedirect::None) sendBody(200, kHtml, nova::buildHotspotInfoPage(ssid_));
+    else sendLandingPage();
     return;
   }
   const DeviceSettings settings = storage_->loadSettings();
@@ -203,6 +206,10 @@ void Portal::handleScan() {
 }
 
 void Portal::redirectHome() {
+  if (redirectMode_ == HotspotRedirect::None) {
+    answerProbe();
+    return;
+  }
   if (nova::isRedirectTarget(redirectUrl_, server_->hostHeader().c_str(), server_->uri().c_str())) {
     handlePage();  // this is the redirect address itself, another redirect would loop
     return;
@@ -210,6 +217,22 @@ void Portal::redirectHome() {
   server_->sendHeader("Location", redirectUrl_.c_str());
   server_->sendHeader("Cache-Control", "no-store");
   server_->send(302, "text/plain", "");
+}
+
+// The page is in flash and a few tens of KB long, so it is sent from there and not copied into a string first.
+void Portal::sendLandingPage() {
+  server_->sendHeader("Cache-Control", "no-store");
+  server_->send_P(200, kHtml, nova::landingPage(), nova::landingPageSize());
+}
+
+void Portal::answerProbe() {
+  const nova::ProbeAnswer answer = nova::captiveProbeAnswer(server_->uri().c_str());
+  if (answer.code == 204) {
+    server_->sendHeader("Cache-Control", "no-store");
+    server_->send(204, "text/plain", "");
+    return;
+  }
+  sendBody(answer.code, answer.type.c_str(), answer.body);
 }
 
 void Portal::sendSetupPage(const DeviceSettings& settings, const std::string& ssid, const std::string& serverUrl,

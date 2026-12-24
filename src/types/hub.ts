@@ -108,9 +108,14 @@ export interface WifiNetworkEntry {
   priority: number;
 }
 
+/** What a phone sees after joining the hotspot: the Nova's own offline page, a link, or nothing. */
+export type HotspotRedirectMode = 'default' | 'custom' | 'none';
+
 export interface HotspotConfig {
   ssid: string;
   password: string;
+  redirectMode: HotspotRedirectMode;
+  /** Only used when redirectMode is "custom". */
   redirectUrl: string;
 }
 
@@ -289,7 +294,7 @@ export interface HubState {
   locationPref: UserLocationPref;
   appSettings: AppSettings;
   wifiNetworksMeta: WifiNetworkEntry[];
-  hotspotMeta: { ssid: string; redirectUrl: string };
+  hotspotMeta: { ssid: string; redirectUrl: string; redirectMode: HotspotRedirectMode };
   esp32Config: Esp32HardwareConfig;
   pushAlerts: PushNotificationConfig;
   /** IANA time zone of the browser, e.g. "Asia/Kolkata". Used for "today" on the server. */

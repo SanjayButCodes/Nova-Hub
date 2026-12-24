@@ -1006,6 +1006,7 @@ export default function App() {
       hotspotMeta: {
         ssid: hotspotConfig.ssid,
         redirectUrl: hotspotConfig.redirectUrl,
+        redirectMode: hotspotConfig.redirectMode,
       },
       esp32Config,
       pushAlerts: pushConfig,
@@ -1021,6 +1022,7 @@ export default function App() {
       wifiNetworks,
       hotspotConfig.ssid,
       hotspotConfig.redirectUrl,
+      hotspotConfig.redirectMode,
       esp32Config,
       pushConfig,
       briefingPreferences,
@@ -1089,6 +1091,7 @@ export default function App() {
       const merged: HotspotConfig = {
         ssid: remote.hotspotMeta.ssid,
         redirectUrl: remote.hotspotMeta.redirectUrl,
+        redirectMode: remote.hotspotMeta.redirectMode,
         password: prev.password,
       };
       saveHotspotConfigMeta(merged);
@@ -2161,7 +2164,7 @@ export default function App() {
       ...prev,
       hotspotMode: enabled,
       hotspotSsid: enabled ? config.ssid : null,
-      hotspotRedirectUrl: enabled ? config.redirectUrl : null,
+      hotspotRedirectUrl: enabled && config.redirectMode === 'custom' ? config.redirectUrl : null,
       bluetoothMode: enabled ? false : prev.bluetoothMode,
       lastEvent: enabled ? 'HOTSPOT_MODE_ENABLED' : 'HOTSPOT_MODE_DISABLED',
       lastEventAt: nowIso,
@@ -2177,6 +2180,7 @@ export default function App() {
       enabled,
       ssid: config.ssid,
       password: config.password,
+      redirectMode: config.redirectMode,
       redirectUrl: config.redirectUrl,
     });
     launchNovaFlight(

@@ -17,6 +17,7 @@ import {
   sanitizeAlarms,
   sanitizeBriefing,
   sanitizeEsp32Config,
+  sanitizeRedirectMode,
   sanitizeRedirectUrl,
   sanitizeTone,
 } from './sanitize';
@@ -373,19 +374,22 @@ export class DeviceHub {
         const enabled = Boolean(payload.enabled);
         const ssid = sanitizeText(payload.ssid, 32) || 'Nova-Hub';
         const password = typeof payload.password === 'string' ? payload.password.slice(0, 64) : '';
-        const rawUrl = typeof payload.redirectUrl === 'string' ? payload.redirectUrl.trim() : '';
+        const wantsLink = payload.redirectMode !== 'default' && payload.redirectMode !== 'none';
+        const rawUrl = wantsLink && typeof payload.redirectUrl === 'string' ? payload.redirectUrl.trim() : '';
         const redirectUrl = sanitizeRedirectUrl(rawUrl);
         if (rawUrl && !redirectUrl) {
           throw new CommandError('Hotspot redirect URL must be a valid http:// or https:// link.');
         }
+        const redirectMode = sanitizeRedirectMode(payload.redirectMode, redirectUrl);
         payload.enabled = enabled;
         payload.ssid = ssid;
         payload.password = password;
-        payload.redirectUrl = redirectUrl;
+        payload.redirectMode = redirectMode;
+        payload.redirectUrl = redirectMode === 'custom' ? redirectUrl : '';
 
         status.hotspotMode = enabled;
         status.hotspotSsid = enabled ? ssid : null;
-        status.hotspotRedirectUrl = enabled ? redirectUrl || null : null;
+        status.hotspotRedirectUrl = enabled && redirectMode === 'custom' ? redirectUrl : null;
         if (enabled) {
           status.bluetoothMode = false;
         }

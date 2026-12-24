@@ -39,6 +39,7 @@ struct Command {
   std::vector<WifiProfile> networks;   // WifiProfilesSync, best first
   bool enabled = false;                // BluetoothMode, HotspotMode
   std::string redirectUrl;             // HotspotMode
+  std::string redirectMode;            // HotspotMode: "default", "custom" or "none", empty from an older server
 
   bool hasPhase = false;               // Pomodoro commands
   Pomodoro::Phase phase = Pomodoro::Phase::Focus;
