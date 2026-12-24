@@ -81,7 +81,6 @@ export function sanitizeEsp32Config(raw: unknown): Esp32HardwareConfig {
   return {
     ntpServer: sanitizeText(cfg.ntpServer, 64) || defaults.ntpServer,
     timezoneOffsetMinutes: clampInt(cfg.timezoneOffsetMinutes, -720, 840, defaults.timezoneOffsetMinutes),
-    autoReconnect: typeof cfg.autoReconnect === 'boolean' ? cfg.autoReconnect : defaults.autoReconnect,
     watchdogTimeoutSeconds: clampInt(cfg.watchdogTimeoutSeconds, 10, 120, defaults.watchdogTimeoutSeconds),
     autoDimEnabled: typeof cfg.autoDimEnabled === 'boolean' ? cfg.autoDimEnabled : defaults.autoDimEnabled,
     nightDimStart: time(cfg.nightDimStart, defaults.nightDimStart),

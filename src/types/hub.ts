@@ -148,7 +148,6 @@ export interface AlarmItem {
 export interface Esp32HardwareConfig {
   ntpServer: string;
   timezoneOffsetMinutes: number;
-  autoReconnect: boolean;
   watchdogTimeoutSeconds: number;
   autoDimEnabled: boolean;
   nightDimStart: string; // "HH:MM"

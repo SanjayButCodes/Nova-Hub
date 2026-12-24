@@ -1211,7 +1211,7 @@ export default function App() {
       if (novaStatus.isOnline) {
         setNovaStatus((prev) => ({ ...prev, isOnline: false }));
       }
-      if (esp32Config.autoReconnect && !offlineAlertNotifiedRef.current) {
+      if (!offlineAlertNotifiedRef.current) {
         offlineAlertNotifiedRef.current = true;
         const title = 'Nova device offline';
         const body = 'Wi-Fi or power check needed. Stored NTP alarms keep working offline.';
@@ -1249,7 +1249,6 @@ export default function App() {
     }
   }, [
     calendarEvents,
-    esp32Config.autoReconnect,
     esp32Config.watchdogTimeoutSeconds,
     novaStatus.bluetoothMode,
     novaStatus.hotspotMode,
@@ -2599,7 +2598,7 @@ export default function App() {
               />
             )}
 
-            {/* 4. Connectivity (Wi-Fi Priority, Auto-Reconnect & Watchdog, Bluetooth & Hotspot Mode) */}
+            {/* 4. Connectivity (Wi-Fi Priority, Time & Watchdog, Bluetooth & Hotspot Mode) */}
             {effectiveTab === 'connectivity' && (
               <NovaConnectivityCard
                 status={novaStatus}

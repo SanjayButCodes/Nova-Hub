@@ -37,7 +37,6 @@ export function getDefaultEsp32Config(): Esp32HardwareConfig {
   return {
     ntpServer: 'pool.ntp.org',
     timezoneOffsetMinutes: clampedTz,
-    autoReconnect: true,
     watchdogTimeoutSeconds: 30,
     autoDimEnabled: true,
     nightDimStart: '22:00',

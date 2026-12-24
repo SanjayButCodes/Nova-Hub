@@ -216,7 +216,7 @@ export function NovaConnectivityCard({
 
   return (
     <div className="mx-auto grid max-w-[1380px] grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12 items-start">
-      {/* Left Column: Multi-Wi-Fi Priority + Auto-Reconnect & Watchdog */}
+      {/* Left Column: Multi-Wi-Fi Priority + Time & Watchdog */}
       <div className="flex flex-col gap-4 sm:gap-5 lg:col-span-7">
         <section
           aria-labelledby="nova-wifi-heading"
@@ -460,7 +460,7 @@ export function NovaConnectivityCard({
           )}
         </section>
 
-        {/* Auto-Reconnect & Watchdog (inside Connectivity) */}
+        {/* Time & Watchdog (inside Connectivity) */}
         <section
           aria-labelledby="nova-watchdog-heading"
           className="liquid-glass animate-card-in animate-delay-1 flex flex-col rounded-3xl p-5"
@@ -473,30 +473,9 @@ export function NovaConnectivityCard({
                   id="nova-watchdog-heading"
                   className="text-base font-semibold text-slate-900 tracking-tight"
                 >
-                  Auto-Reconnect &amp; Watchdog
+                  Time &amp; Watchdog
                 </h2>
               </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={watchdogDraft.autoReconnect}
-                aria-label="Toggle auto-reconnect and watchdog"
-                onClick={() =>
-                  setWatchdogDraft((prev) => ({
-                    ...prev,
-                    autoReconnect: !prev.autoReconnect,
-                  }))
-                }
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-colors duration-200 ${
-                  watchdogDraft.autoReconnect ? 'bg-blue-700' : 'bg-slate-300'
-                }`}
-              >
-                <span
-                  className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-xs transition-transform duration-200 ${
-                    watchdogDraft.autoReconnect ? 'translate-x-5' : 'translate-x-0'
-                  }`}
-                />
-              </button>
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

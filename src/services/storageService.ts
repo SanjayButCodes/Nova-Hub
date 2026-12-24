@@ -324,10 +324,6 @@ export function loadEsp32Config(): Esp32HardwareConfig {
       Number.isFinite(saved.timezoneOffsetMinutes)
         ? Math.max(-720, Math.min(840, Math.round(saved.timezoneOffsetMinutes)))
         : defaults.timezoneOffsetMinutes,
-    autoReconnect:
-      typeof saved.autoReconnect === 'boolean'
-        ? saved.autoReconnect
-        : defaults.autoReconnect,
     watchdogTimeoutSeconds:
       typeof saved.watchdogTimeoutSeconds === 'number' &&
       Number.isFinite(saved.watchdogTimeoutSeconds)

@@ -190,7 +190,6 @@
     "config": {
       "ntpServer": "pool.ntp.org",
       "timezoneOffsetMinutes": 330,
-      "autoReconnect": true,
       "watchdogTimeoutSeconds": 30,
       "autoDimEnabled": true,
       "nightDimStart": "23:00",
