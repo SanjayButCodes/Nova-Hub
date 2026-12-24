@@ -1,20 +1,85 @@
 # Nova Hub
 
-A web app and a small server for the Nova ESP32 desk assistant. The app shows your Google Calendar, Google Tasks, habits, weather and alarms. The server keeps your Google login and hands the same information to the ESP32, so the Nova's screen stays up to date. The software of the ESP32 itself is in `firmware/nova` (section 5).
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+![Node 22+](https://img.shields.io/badge/node-%E2%89%A522-339933)
+![TypeScript](https://img.shields.io/badge/TypeScript-React%20%2B%20Express-3178C6)
+![ESP32](https://img.shields.io/badge/firmware-ESP32%20Arduino-E7352C)
 
+**A personal day dashboard with its own ESP32 desk display.** Nova Hub is a web app and a small server that pull in your Google Calendar and Tasks, your habits and the weather, write a short AI briefing with Gemini, and show it all on the **Nova**: a 16x2 LCD gadget you can build for a few dollars. The firmware, the server and the web app live in this one repository.
+
+## What it does
+
+- **Today dashboard:** calendar events, Google Tasks (add, tick off, delete), habits, weather, alarms and a focus timer, in the browser on a PC or phone (installable as a PWA).
+- **Daily AI briefing:** Gemini writes a short summary of your day. You can steer it with your own preferences, and it falls back to a local summary when Gemini is busy or unreachable.
+- **The Nova desk display:** an ESP32 with an LCD, three buttons and a speaker. It shows your day with animations, rings alarms by itself (even without Wi-Fi) and runs a Pomodoro timer.
+- **Live LCD preview:** the web app draws the same screens and animations the firmware does, so you see what the Nova shows.
+- **Send text to the LCD:** type a message in the web app and it appears on the Nova.
+- **Easy setup:** the Nova starts its own Wi-Fi hotspot (with or without a password) and a setup page on your phone. It can stay on your home Wi-Fi and keep the hotspot on at the same time.
+- **Over-the-air updates:** upload new firmware to your own server and the Nova installs it over Wi-Fi.
+- **Runs anywhere:** on your own computer, or 24/7 on a small server with Docker and automatic HTTPS (Caddy and Let's Encrypt).
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  B["Browser<br/>(PC or phone)"] <--> S["Nova Hub server<br/>(Node + Express)"]
+  N["ESP32 Nova<br/>(asks every 5 s)"] <--> S
+  S --> G["Google Calendar + Tasks"]
+  S --> W["Weather"]
+  S -.-> A["Gemini daily briefing<br/>(optional)"]
 ```
- Browser (PC or phone) <------> Nova Hub server <------ ESP32 Nova (asks every 5 seconds)
-                                      |
-                      Google Calendar + Tasks, weather,
-                      optional Gemini daily briefing
+
+The server keeps your Google login and hands the same information to the Nova, so its screen stays up to date. The Nova only talks to your server, never to Google directly.
+
+## Quick start
+
+You need [Node.js](https://nodejs.org) 22 or newer.
+
+```bash
+git clone https://github.com/SanjayButCodes/Nova-Hub.git
+cd Nova-Hub
+npm install
+cp .env.example .env
+DEMO_MODE=true npm run dev
 ```
+
+Open http://localhost:3000 and press **Open the demo** to look around with sample data and no Google account. Sections 1 to 4 below connect your real Google account, and section 5 builds the Nova.
+
+## Contents
+
+| I want to... | Go to |
+| --- | --- |
+| Install and try the demo | [1. Install](#1-install) |
+| Connect Google Calendar and Tasks | [2. Connect your Google account](#2-connect-your-google-account) |
+| Build the ESP32 desk display | [5. Build the Nova (ESP32)](#5-build-the-nova-esp32) |
+| Run it 24/7 on a server with HTTPS | [Moving to a real host](#moving-to-a-real-host) |
+| See every setting | [Settings (`.env`)](#settings-env) |
+| Understand what is stored and how it is protected | [Your data and safety](#your-data-and-safety) |
+| Write your own client for the Nova's protocol | [How the ESP32 talks to the server](#how-the-esp32-talks-to-the-server) |
+| Fix a problem | [Troubleshooting](#troubleshooting) |
+
+## Tech stack
+
+- **Web app:** React 19, Vite, Tailwind CSS 4, TypeScript
+- **Server:** Node 22, Express 5, TypeScript (run with `tsx`), Google OAuth, Gemini REST API
+- **Firmware:** Arduino C++ for the ESP32 (Arduino core 3.x, ArduinoJson), with its pure logic tested on a computer
+- **Deployment:** Docker, Docker Compose, Caddy
+
+## Tests
+
+```bash
+npm run lint   # type check
+npm test       # web app and server tests (node:test)
+```
+
+The firmware logic (display, alarms, protocol, animations, OTA) has host tests that run on a computer without the board: `firmware/nova/test/run_tests.sh`. See section 5L.
 
 ## 1. Install
 
 You need Node.js 22 or newer (`node -v` shows your version, download from https://nodejs.org).
 
 ```bash
-cd nova-hub
+cd Nova-Hub
 npm install
 cp .env.example .env
 ```
@@ -363,7 +428,7 @@ The server must stay on all the time for the Nova to refresh while your computer
 
 For a beginner there are two good routes: **A, a small rented server with Docker and Caddy** (you stay in control) or **B, a hosting platform such as Fly.io, Railway or Render** (no server to look after, but check that the plan has a disk that survives restarts).
 
-> The Docker files (`Dockerfile`, `docker-compose.yml`, `.dockerignore`) were written on a computer without Docker, so they are **untested**. The server itself was tested in production mode (`npm run build`, `npm start`). If a Docker step fails, `docker compose logs nova-hub` says why; the server prints what to fix in plain words.
+> Route A (a small server with Docker Compose and Caddy) has been run end to end on a cloud VM with HTTPS. Route B (Fly.io, Railway, Render) was not tested here; compare with each provider's current documentation. If a Docker step fails, `docker compose logs nova-hub` says why; the server prints what to fix in plain words.
 
 ### What changes on a real host
 
@@ -535,9 +600,17 @@ Content-Type: application/json
 ## Project layout
 
 ```
-server/    Express server: Google login, Calendar and Tasks, ESP32 sync, weather, AI briefing
-src/       React web app (components, services, utils)
-public/    Icon and the small service worker used for browser alerts
-firmware/  The Nova: Arduino sketch for the ESP32 (firmware/nova/nova.ino) and its tests
-data/      Created on first run. Your settings and Google login. Keep private.
+server/            Express server: Google login, Calendar and Tasks, Nova sync, weather,
+                   AI briefing, firmware store (OTA)
+src/               React web app (components, services, LCD preview, utils)
+public/            Icons, web app manifest and the service worker for browser alerts
+firmware/nova/     The Nova: Arduino sketch for the ESP32 (nova.ino) and its host tests
+Dockerfile         Multi-stage image for the server and the built web app
+docker-compose.yml The app, plus Caddy for automatic HTTPS (profile "https")
+.env.example       Every setting with a short note
+data/              Created on first run. Your settings and Google login. Keep private.
 ```
+
+## License
+
+[MIT](LICENSE). The Google login, Calendar, Tasks and Gemini are services of their owners and have their own terms.
