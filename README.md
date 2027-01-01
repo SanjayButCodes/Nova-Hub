@@ -7,6 +7,18 @@
 
 **A personal day dashboard with its own ESP32 desk display.** Nova Hub is a web app and a small server that pull in your Google Calendar and Tasks, your habits and the weather, write a short AI briefing with Gemini, and show it all on the **Nova**: a 16x2 LCD gadget you can build for a few dollars. The firmware, the server and the web app live in this one repository.
 
+## Screenshots
+
+![Today dashboard](docs/screenshots/dashboard.png)
+*The Today dashboard: next event, alarms, tasks, habits, focus timer and the daily briefing (demo mode).*
+
+![Nova tab with the live LCD preview](docs/screenshots/nova-device.png)
+*The Nova tab: a live mirror of the 16x2 LCD, plus sending text to the device.*
+
+<img src="docs/screenshots/mobile.png" alt="Mobile layout" width="260">
+
+*The same dashboard on a phone.*
+
 ## What it does
 
 - **Today dashboard:** calendar events, Google Tasks (add, tick off, delete), habits, weather, alarms and a focus timer, in the browser on a PC or phone (installable as a PWA).
